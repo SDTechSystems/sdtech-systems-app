@@ -18,6 +18,24 @@ Diseño: [`docs/superpowers/specs/2026-11-25-sdtech-systems-app-design.md`](docs
 - **Código compartido:** dinero, teléfonos y búsqueda (`shared/`).
 - **Marca:** kit oficial SD Tech Systems v1.1: logos SVG en `public/brand/` y DejaVu Sans en `public/fonts/` (licencia incluida).
 
+## Apps de clientes
+
+La sección **Apps** (`/apps`) lleva las apps instaladas a clientes (EasyDrink, SD Tech Imports):
+
+- estado del enlace (el cron lo revisa cada hora), versión de cada dispositivo y fecha de la última copia en la nube;
+- licencia de actualizaciones: plan, valor, hasta cuándo y botón para renovar un año más (desde el vencimiento, o desde hoy si ya venció);
+- alertas: app caída, sin copia en la nube hace 3 días, licencias vencidas o por vencer en 30 días, dispositivos con versión anterior;
+- **Novedades** (`/apps/novedades`): lo que publicas aparece como ventana emergente en las apps con actualizaciones vigentes.
+
+Cada app tiene una clave. Al publicar la app del cliente en Cloudflare se agregan dos variables de compilación, que se copian desde la ficha de la app:
+
+| Variable | Valor |
+| --- | --- |
+| `VITE_PANEL_URL` | `https://clientes.sdtechsystems.dev/api/apps/checkin` |
+| `VITE_PANEL_KEY` | La clave de la app (`app_…`) |
+
+La app se reporta en `POST /api/apps/checkin` (dominio público `clientes.`, con límite de peticiones) y solo envía dispositivo, versión, nombre de la tienda y fechas de copia. Cuando vence la licencia, la app sigue funcionando: solo deja de ver las novedades nuevas y muestra el aviso para renovar.
+
 ## Correr en el computador
 
 Node 22 y npm.

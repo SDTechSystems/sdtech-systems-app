@@ -17,6 +17,9 @@ import QuoteEditor from "@/pages/QuoteEditor";
 import Quotes from "@/pages/Quotes";
 import Settings from "@/pages/Settings";
 import Subscriptions from "@/pages/Subscriptions";
+import Apps from "@/pages/Apps";
+import AppDetail from "@/pages/AppDetail";
+import AppReleases from "@/pages/AppReleases";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -69,6 +72,9 @@ export default function App() {
               <Route path="cotizaciones/:id/editar" element={<OwnerOnly><QuoteEditor /></OwnerOnly>} />
               <Route path="proyectos" element={<Projects />} />
               <Route path="proyectos/:id" element={<ProjectDetail />} />
+              <Route path="apps" element={<OwnerOnly><Apps /></OwnerOnly>} />
+              <Route path="apps/novedades" element={<OwnerOnly><AppReleases /></OwnerOnly>} />
+              <Route path="apps/:id" element={<OwnerOnly><AppDetail /></OwnerOnly>} />
               <Route path="suscripciones" element={<OwnerOnly><Subscriptions /></OwnerOnly>} />
               <Route path="catalogo" element={<OwnerOnly><Catalog /></OwnerOnly>} />
               <Route path="ajustes" element={<OwnerOnly><Settings /></OwnerOnly>} />

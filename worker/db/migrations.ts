@@ -107,4 +107,16 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE collections ADD COLUMN total_from_null INTEGER NOT NULL DEFAULT 0`,
     ],
   },
+  {
+    id: "0008_client_apps",
+    statements: [
+      // Apps instaladas a clientes (EasyDrink, SD Tech Imports…) con su licencia de actualizaciones.
+      `CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, client_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('easydrink','imports','otro')), url TEXT, color TEXT, plan TEXT NOT NULL DEFAULT '', price INTEGER, license_start TEXT NOT NULL, updates_until TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','paused','archived')), notes TEXT, app_key TEXT NOT NULL UNIQUE, last_ping_at TEXT, last_ping_ok INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+      `CREATE INDEX IF NOT EXISTS idx_apps_client ON apps (client_id)`,
+      // Cada dispositivo que abre la app reporta su versión y sus copias de seguridad (nada de ventas).
+      `CREATE TABLE IF NOT EXISTS app_devices (app_id TEXT NOT NULL, device_id TEXT NOT NULL, version TEXT NOT NULL, store_name TEXT, first_seen_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, last_backup_at TEXT, last_cloud_backup_at TEXT, PRIMARY KEY (app_id, device_id))`,
+      `CREATE TABLE IF NOT EXISTS app_releases (id TEXT PRIMARY KEY, version TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL CHECK(audience IN ('all','easydrink','imports','apps')), app_ids TEXT NOT NULL DEFAULT '[]', published_at TEXT NOT NULL, created_at TEXT NOT NULL)`,
+      `CREATE INDEX IF NOT EXISTS idx_app_releases_published ON app_releases (published_at)`,
+    ],
+  },
 ];

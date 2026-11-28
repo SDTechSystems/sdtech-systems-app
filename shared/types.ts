@@ -333,3 +333,64 @@ export interface Collection {
   /** Lo que la cuenta le sumó al total base del proyecto (0 si no lo cambió). */
   totalDelta: number;
 }
+
+// === Apps de clientes (EasyDrink, SD Tech Imports…) ===
+
+export type AppKind = "easydrink" | "imports" | "otro";
+export type AppStatus = "active" | "paused" | "archived";
+/** Estado de las actualizaciones incluidas: vigentes, por vencer (30 días) o vencidas. */
+export type LicenseState = "active" | "expiring" | "expired";
+
+export interface ClientApp {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string | null;
+  name: string;
+  kind: AppKind;
+  url: string | null;
+  color: string | null;
+  plan: string;
+  price: number | null;
+  licenseStart: string; // AAAA-MM-DD
+  updatesUntil: string; // AAAA-MM-DD: hasta cuándo recibe actualizaciones
+  status: AppStatus;
+  notes: string | null;
+  appKey: string;
+  lastPingAt: string | null;
+  lastPingOk: boolean | null;
+  createdAt: string;
+}
+
+export interface AppSummary extends ClientApp {
+  licenseState: LicenseState;
+  daysLeft: number; // días hasta updatesUntil (negativo si venció)
+  devices: number;
+  devicesUpToDate: number;
+  latestVersion: string | null; // la más nueva reportada por un dispositivo de la app
+  kindLatestVersion: string | null; // la más nueva entre todas las apps del mismo tipo
+  lastSeenAt: string | null;
+  lastCloudBackupAt: string | null;
+}
+
+export interface AppDevice {
+  deviceId: string;
+  version: string;
+  storeName: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lastBackupAt: string | null;
+  lastCloudBackupAt: string | null;
+}
+
+export type ReleaseAudience = "all" | "easydrink" | "imports" | "apps";
+
+export interface AppRelease {
+  id: string;
+  version: string;
+  title: string;
+  body: string;
+  audience: ReleaseAudience;
+  appIds: string[];
+  publishedAt: string;
+}

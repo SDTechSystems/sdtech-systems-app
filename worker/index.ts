@@ -17,6 +17,9 @@ import { handlePhases, handleProjects } from "./api/projects";
 import { handleQuotes } from "./api/quotes";
 import { handleSettings } from "./api/settings";
 import { handleUsers } from "./api/users";
+import { handleApps } from "./api/apps";
+import { handleAppReleases } from "./api/app-releases";
+import { handleAppCheckin, pingApps } from "./apps/checkin";
 import { authenticate, type Handler } from "./auth/session";
 import { ensureSchema } from "./db/migrate";
 import type { Env } from "./env";
@@ -47,6 +50,8 @@ const ADMIN: Record<string, Handler> = {
   collections: handleCollections,
   drive: handleDrive,
   export: handleExport,
+  apps: handleApps,
+  "app-releases": handleAppReleases,
 };
 
 /** Cambios del panel que mueven fechas del calendario (anular una cuenta de cobro puede borrar su promesa). */
@@ -57,7 +62,7 @@ export default {
     ctx.waitUntil(
       (async () => {
         await ensureSchema(env.DB);
-        await syncCalendar(env);
+        await Promise.all([syncCalendar(env).catch(() => undefined), pingApps(env).catch(() => undefined)]);
       })().catch(() => undefined),
     );
   },
@@ -96,6 +101,15 @@ async function handlePortalHost(request: Request, env: Env, url: URL, ctx: Execu
   const p = url.pathname;
   // Logo, fuentes y el PDF (/pdf/portal.js, que arma el mismo PDF del panel) salen de los archivos estáticos.
   if (p.startsWith("/brand/") || p.startsWith("/fonts/") || p.startsWith("/pdf/") || p === "/favicon.ico") return env.ASSETS.fetch(request);
+  // API pública para las apps de los clientes (EasyDrink, SD Tech Imports…).
+  if (p === "/api/apps/checkin") {
+    if (env.PORTAL_LIMIT && request.method !== "OPTIONS") {
+      const { success } = await env.PORTAL_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
+      if (!success) return error(429, "too_many_requests");
+    }
+    await ensureSchema(env.DB);
+    return handleAppCheckin(request, env);
+  }
   const isPortal = p.startsWith("/c/") || p.startsWith("/api/portal/") || p.startsWith(`/${VERIFY_PATH}/`);
   if (!isPortal) return p.startsWith("/api/") ? error(404, "not_found") : homePage();
 

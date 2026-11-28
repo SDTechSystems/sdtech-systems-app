@@ -58,6 +58,14 @@ const ERRORS: Record<string, string> = {
   chunk_too_large: "Una parte de la subida es demasiado grande. Intenta de nuevo.",
   length_required: "El navegador no dijo el tamaño de la parte que sube. Intenta de nuevo.",
   invalid_upload_url: "La subida a Google Drive no es válida. Vuelve a subir el archivo.",
+  invalid_kind: "Escoge el tipo",
+  invalid_app_url: "Revisa el enlace de la app",
+  invalid_color: "El color debe ser un código como #0A7CC1",
+  invalid_years: "Renueva entre 1 y 5 años",
+  release_title_required: "Escribe un título (hasta 120 caracteres)",
+  release_body_required: "Escribe el mensaje (hasta 2.000 caracteres)",
+  invalid_audience: "Escoge a quién va la novedad",
+  apps_required: "Escoge al menos una app",
 };
 
 export function errorMessage(e: unknown): string {
@@ -150,5 +158,9 @@ const ACTIVITY: Record<string, string> = {
   collection_issued: "Emitió una cuenta de cobro",
   collection_voided: "Anuló una cuenta de cobro",
   collection_total: "Cambió el total con una cuenta de cobro",
+  app_created: "Registró una app",
+  app_updated: "Actualizó una app",
+  app_renewed: "Renovó las actualizaciones de una app",
+  app_key_rotated: "Cambió la clave de una app",
 };
 export const activityLabel = (action: string): string => ACTIVITY[action] ?? action;
