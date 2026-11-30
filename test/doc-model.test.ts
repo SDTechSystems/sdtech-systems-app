@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { quoteDocModel } from "../shared/docs/quote";
+import { quoteConditions, quoteDocModel } from "../shared/docs/quote";
 import { receiptDocModel } from "../shared/docs/receipt";
-import { DEFAULT_SETTINGS } from "../worker/settings";
+import { DEFAULT_CONDITIONS, DEFAULT_SETTINGS } from "../worker/settings";
 import type { Invoice, Quote, Settings } from "../shared/types";
 
 const THIRD_PARTY = "Los costos de terceros (dominio, hosting, plataformas) pueden variar según el proveedor y la tasa de cambio.";
@@ -157,5 +157,17 @@ describe("document model", () => {
     const m = receiptDocModel({ ...invoice("FAC-0002"), paid: 920000, balance: 0 }, DEFAULT_SETTINGS, PORTAL);
     expect(m.totals.at(-1)).toEqual({ label: "Saldo", amount: 0, tone: "balance" });
     expect(m.facts).toEqual([{ label: "Proyecto", value: "Web Jen Essence" }]);
+  });
+
+  it("quote conditions follow the quote's own advance percent", () => {
+    const at30 = quoteConditions(DEFAULT_CONDITIONS, 30);
+    expect(at30[1]).toBe("Para iniciar se requiere un anticipo del 30%. El saldo se paga antes de la entrega de los archivos finales o la publicación.");
+    expect(at30[5]).toContain("desde el pago del anticipo");
+    const none = quoteConditions(DEFAULT_CONDITIONS, 0);
+    expect(none).toHaveLength(6);
+    expect(none[1]).toBe("No se requiere anticipo. El pago se realiza según lo acordado en esta cotización.");
+    expect(none[5]).toBe("Los tiempos de entrega cuentan desde la aprobación de la cotización y la entrega de los contenidos necesarios por parte del cliente.");
+    expect(none.join(" ")).not.toMatch(/50\s*%/);
+    expect(quoteDocModel({ ...quote, advancePercent: 0, advanceAmount: 0, conditions: DEFAULT_CONDITIONS }, client, DEFAULT_SETTINGS, PORTAL).conditions[1]).toBe(none[1]);
   });
 });

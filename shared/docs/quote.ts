@@ -6,6 +6,25 @@ import { docCompany, docParty, type DocClient, type DocModel } from "./model";
 /** Va en toda cotización, aunque Juan edite o borre las condiciones. */
 export const QUOTE_SMALL_PRINT = "Los costos de terceros (dominio, hosting, plataformas) pueden variar según el proveedor y la tasa de cambio.";
 
+const ADVANCE_LINE = /anticipo del\s*\d+(?:[.,]\d+)?\s*%/i;
+const NO_ADVANCE = "No se requiere anticipo. El pago se realiza según lo acordado en esta cotización.";
+
+/**
+ * Ajusta las condiciones al anticipo real de la cotización: el texto viene de los
+ * ajustes (p. ej. «anticipo del 50%») y no debe contradecir el porcentaje elegido.
+ */
+export function quoteConditions(conditions: string, advancePercent: number): string[] {
+  return conditions
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      if (ADVANCE_LINE.test(l)) return advancePercent > 0 ? l.replace(ADVANCE_LINE, `anticipo del ${advancePercent}%`) : NO_ADVANCE;
+      if (advancePercent <= 0) return l.replace(/(cuentan desde )el pago del anticipo y /i, "$1la aprobación de la cotización y ");
+      return l;
+    });
+}
+
 export function quoteDocModel(q: Quote, client: DocClient, settings: Settings, portalUrl: string): DocModel {
   const s = settings.payment;
   const payItem =
@@ -31,7 +50,7 @@ export function quoteDocModel(q: Quote, client: DocClient, settings: Settings, p
     payment: { title: "Pago", items: [payItem] },
     links: [],
     note: q.notes.trim() || null,
-    conditions: q.conditions.split("\n").map((l) => l.trim()).filter(Boolean),
+    conditions: quoteConditions(q.conditions, q.advancePercent),
     thanks: null,
     smallPrint: QUOTE_SMALL_PRINT,
     footer: {
