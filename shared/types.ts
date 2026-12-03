@@ -341,6 +341,11 @@ export type AppStatus = "active" | "paused" | "archived";
 /** Estado de las actualizaciones incluidas: vigentes, por vencer (30 días) o vencidas. */
 export type LicenseState = "active" | "expiring" | "expired";
 
+/** Copia en la nube de una app: «own» = sin vencimiento (apps propias); «plan» = activa hasta `cloudUntil`. */
+export type CloudMode = "own" | "plan";
+/** own: sin vencimiento · active/expiring: sube copias · grace: solo ver y descargar · off: cerrada. */
+export type CloudState = "own" | "active" | "expiring" | "grace" | "off";
+
 export interface ClientApp {
   id: string;
   clientId: string;
@@ -354,6 +359,8 @@ export interface ClientApp {
   price: number | null;
   licenseStart: string; // AAAA-MM-DD
   updatesUntil: string; // AAAA-MM-DD: hasta cuándo recibe actualizaciones
+  cloudMode: CloudMode;
+  cloudUntil: string | null; // AAAA-MM-DD: último día con copia en la nube (modo «plan»)
   status: AppStatus;
   notes: string | null;
   appKey: string;
@@ -365,6 +372,9 @@ export interface ClientApp {
 export interface AppSummary extends ClientApp {
   licenseState: LicenseState;
   daysLeft: number; // días hasta updatesUntil (negativo si venció)
+  cloudState: CloudState;
+  cloudDaysLeft: number | null; // días hasta cloudUntil (negativo si venció); null sin vencimiento
+  cloudAccessUntil: string | null; // último día en que aún puede ver y descargar sus copias
   devices: number;
   devicesUpToDate: number;
   latestVersion: string | null; // la más nueva reportada por un dispositivo de la app
