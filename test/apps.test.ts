@@ -174,6 +174,10 @@ describe("cloud backup per app", () => {
     seen = (await (await checkin(env, app.appKey, { deviceId: "d", version: "1" })).json()) as typeof seen;
     expect(seen.cloud).toMatchObject({ state: "active", canUpload: true });
 
+    const fromWorker = await worker.fetch(new Request("https://clientes.sdtechsystems.dev/api/apps/cloud", { headers: { authorization: `Bearer ${app.appKey}` } }), env, ctx);
+    expect(((await fromWorker.json()) as { cloud: { canUpload: boolean } }).cloud.canUpload).toBe(true);
+    expect((await worker.fetch(new Request("https://clientes.sdtechsystems.dev/api/apps/cloud", { headers: { authorization: "Bearer app_nope" } }), env, ctx)).status).toBe(401);
+
     const edited = (await (await call(env, "PATCH", ["apps", app.id], { cloudMode: "own" })).json()) as { app: AppSummary };
     expect(edited.app).toMatchObject({ cloudMode: "own", cloudUntil: null, cloudState: "own" });
     expect((await call(env, "PATCH", ["apps", app.id], { cloudMode: "plan" })).status).toBe(400);
