@@ -72,6 +72,20 @@ export async function handleAppCheckin(request: Request, env: Env): Promise<Resp
   });
 }
 
+/**
+ * GET /api/apps/cloud (clientes.sdtechsystems.dev), con `Authorization: Bearer <clave de la app>`.
+ * Lo consulta el Worker de copias de cada app antes de guardar o entregar una copia en la nube.
+ * Solo responde el estado de la nube: no registra dispositivos.
+ */
+export async function handleAppCloud(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== "GET") return reply({ error: "method_not_allowed" }, 405);
+  const key = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim();
+  const app = key ? await findAppByKey(env.DB, key) : null;
+  if (!app || app.status === "archived") return reply({ error: "unknown_app" }, 401);
+  return reply({ cloud: { ...cloudStatus(app.cloudMode, app.cloudUntil, todayBogota()), graceDays: CLOUD_GRACE_DAYS } });
+}
+
 /** Revisa (cada hora, con el cron) que el enlace de cada app responda. */
 export async function pingApps(env: Env, fetchImpl: typeof fetch = fetch): Promise<void> {
   const { results } = await env.DB.prepare("SELECT id, url FROM apps WHERE status = 'active' AND url IS NOT NULL").all<{ id: string; url: string }>();

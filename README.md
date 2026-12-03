@@ -35,7 +35,7 @@ Cada app tiene una clave. Al publicar la app del cliente en Cloudflare se agrega
 | `VITE_PANEL_URL` | `https://clientes.sdtechsystems.dev/api/apps/checkin` |
 | `VITE_PANEL_KEY` | La clave de la app (`app_…`) |
 
-La app se reporta en `POST /api/apps/checkin` (dominio público `clientes.`, con límite de peticiones) y solo envía dispositivo, versión, nombre de la tienda y fechas de copia. Cuando vence la licencia, la app sigue funcionando: solo deja de ver las novedades nuevas y muestra el aviso para renovar. La respuesta también trae `cloud` (estado de la copia en la nube, `canUpload`, `canDownload`), que la app respeta.
+La app se reporta en `POST /api/apps/checkin` (dominio público `clientes.`, con límite de peticiones) y solo envía dispositivo, versión, nombre de la tienda y fechas de copia. Cuando vence la licencia, la app sigue funcionando: solo deja de ver las novedades nuevas y muestra el aviso para renovar. La respuesta también trae `cloud` (estado de la copia en la nube, `canUpload`, `canDownload`), que la app respeta. El Worker de copias de cada app consulta lo mismo en `GET /api/apps/cloud` (con la clave de la app) antes de guardar o entregar una copia.
 
 ## Correr en el computador
 
