@@ -1,6 +1,6 @@
-import { compareVersions, daysBetween, licenseState, newestVersion } from "../../shared/apps";
+import { cloudStatus, compareVersions, daysBetween, licenseState, newestVersion } from "../../shared/apps";
 import { todayBogota } from "../../shared/dates";
-import type { AppDevice, AppKind, AppRelease, AppStatus, AppSummary, ClientApp, ReleaseAudience } from "../../shared/types";
+import type { AppDevice, AppKind, AppRelease, AppStatus, AppSummary, ClientApp, CloudMode, ReleaseAudience } from "../../shared/types";
 
 interface AppRow {
   id: string;
@@ -15,6 +15,8 @@ interface AppRow {
   price: number | null;
   license_start: string;
   updates_until: string;
+  cloud_mode: CloudMode;
+  cloud_until: string | null;
   status: AppStatus;
   notes: string | null;
   app_key: string;
@@ -38,6 +40,8 @@ const toApp = (r: AppRow): ClientApp => ({
   price: r.price,
   licenseStart: r.license_start,
   updatesUntil: r.updates_until,
+  cloudMode: r.cloud_mode,
+  cloudUntil: r.cloud_until,
   status: r.status,
   notes: r.notes,
   appKey: r.app_key,
@@ -75,8 +79,12 @@ const maxIso = (values: (string | null)[]): string | null => values.reduce<strin
  */
 export function summarize(app: ClientApp, devices: AppDevice[], kindLatest: string | null = null, today = todayBogota()): AppSummary {
   const latest = newestVersion([...devices.map((d) => d.version), ...(kindLatest ? [kindLatest] : [])]);
+  const cloud = cloudStatus(app.cloudMode, app.cloudUntil, today);
   return {
     ...app,
+    cloudState: cloud.state,
+    cloudDaysLeft: cloud.daysLeft,
+    cloudAccessUntil: cloud.accessUntil,
     licenseState: licenseState(app.updatesUntil, today),
     daysLeft: daysBetween(today, app.updatesUntil),
     devices: devices.length,

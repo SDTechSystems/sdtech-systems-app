@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarPlus, Copy, ExternalLink, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react";
-import { addYears } from "../../shared/apps";
+import { ArrowLeft, CalendarPlus, Cloud, CloudOff, Copy, ExternalLink, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { CLOUD_GRACE_DAYS, addYears } from "../../shared/apps";
 import { todayBogota } from "../../shared/dates";
 import { formatMoney, parseMoneyInput } from "../../shared/money";
 import { PORTAL_HOST } from "../../shared/docs/model";
@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet, apiSend } from "@/lib/api";
-import { APP_KIND_LABEL, BACKUP_ALERT_DAYS, LICENSE_LABEL, LICENSE_TONE, ago, daysSince } from "@/lib/apps";
+import { APP_KIND_LABEL, BACKUP_ALERT_DAYS, CLOUD_LABEL, CLOUD_TONE, LICENSE_LABEL, LICENSE_TONE, ago, daysSince } from "@/lib/apps";
 import { errorMessage, formatDate, formatDateTime } from "@/lib/labels";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { AppAvatar, OnlinePill } from "@/pages/Apps";
@@ -32,7 +32,14 @@ interface Renewal {
   amount: number | null;
   paidOn: string;
 }
-type Detail = { app: AppSummary; devices: AppDevice[]; renewals: Renewal[] };
+interface CloudEntry {
+  at: string;
+  action: "app_cloud_activated" | "app_cloud_deactivated";
+  to: string;
+  years?: number;
+  amount?: number | null;
+}
+type Detail = { app: AppSummary; devices: AppDevice[]; renewals: Renewal[]; cloudHistory: CloudEntry[] };
 
 const CHECKIN_URL = `https://${PORTAL_HOST}/api/apps/checkin`;
 
@@ -88,6 +95,60 @@ function RenewDialog({ app, open, onOpenChange }: { app: AppSummary; open: boole
   );
 }
 
+function CloudDialog({ app, open, onOpenChange }: { app: AppSummary; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const [years, setYears] = useState("1");
+  const [amount, setAmount] = useState("");
+  const today = todayBogota();
+  const running = app.cloudMode === "plan" && app.cloudUntil && app.cloudUntil >= today;
+  const base = running ? app.cloudUntil! : today;
+  const activate = useMutation({
+    mutationFn: () => apiSend("POST", `/api/admin/apps/${app.id}/cloud/activate`, { years: Number(years), amount: amount.trim() ? parseMoneyInput(amount, "COP") : null }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["apps"] });
+      toast.success("Nube activada");
+      onOpenChange(false);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Activar la copia en la nube</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>Tiempo</Label>
+            <Select value={years} onValueChange={setYears}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[1, 2, 3].map((y) => (
+                  <SelectItem key={y} value={String(y)}>
+                    {y === 1 ? "1 año" : `${y} años`} · hasta {formatDate(addYears(base, y))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cloud-amount">Valor cobrado (opcional)</Label>
+            <Input id="cloud-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ 0" inputMode="numeric" />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {running ? `Se suma desde el vencimiento actual (${formatDate(app.cloudUntil!)}).` : "Cuenta desde hoy."} La app lo ve la próxima vez que se abra con internet.
+          </p>
+          <Button className="w-full" onClick={() => activate.mutate()} disabled={activate.isPending}>
+            Activar
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
@@ -102,6 +163,7 @@ export default function AppDetail() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [renewing, setRenewing] = useState(false);
+  const [activatingCloud, setActivatingCloud] = useState(false);
   const { data, isLoading } = useQuery({ queryKey: ["apps", "detail", id], queryFn: () => apiGet<Detail>(`/api/admin/apps/${id}`), refetchInterval: 60_000 });
 
   const rotate = useMutation({
@@ -118,8 +180,17 @@ export default function AppDetail() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
+  const deactivateCloud = useMutation({
+    mutationFn: () => apiSend("POST", `/api/admin/apps/${id}/cloud/deactivate`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["apps"] });
+      toast.success(`Nube desactivada: puede descargar sus copias durante ${CLOUD_GRACE_DAYS} días`);
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
   if (isLoading || !data) return <Skeleton className="h-96 w-full" />;
-  const { app, devices, renewals } = data;
+  const { app, devices, renewals, cloudHistory = [] } = data;
 
   const copy = async (text: string, what: string) => {
     try {
@@ -172,6 +243,7 @@ export default function AppDetail() {
       <div className="flex flex-wrap gap-1.5">
         <OnlinePill app={app} />
         <Pill tone={LICENSE_TONE[app.licenseState]}>Actualizaciones: {LICENSE_LABEL[app.licenseState].toLowerCase()}</Pill>
+        <Pill tone={CLOUD_TONE[app.cloudState]}>Nube: {CLOUD_LABEL[app.cloudState].toLowerCase()}</Pill>
         {app.latestVersion && <Pill tone="cyan">v{app.latestVersion}</Pill>}
       </div>
 
@@ -198,6 +270,42 @@ export default function AppDetail() {
             {app.licenseState !== "active" && (
               <Button size="sm" variant="outline" onClick={remind}>
                 <MessageCircle className="h-4 w-4" /> Recordar por WhatsApp
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        <Card className="space-y-4 p-5">
+          <h2 className="sd-eyebrow">Copia en la nube</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <Stat label="Estado">
+              <Pill tone={CLOUD_TONE[app.cloudState]}>{CLOUD_LABEL[app.cloudState]}</Pill>
+            </Stat>
+            <Stat label="Activa hasta">
+              {app.cloudMode === "own" ? "Sin vencimiento" : app.cloudUntil ? <span className={app.cloudState === "active" ? "" : app.cloudState === "expiring" ? "text-amber-300" : "text-rose-400"}>{formatDate(app.cloudUntil)}</span> : "—"}
+            </Stat>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {app.cloudState === "own" && "App propia: la nube no vence. Cámbialo en Editar."}
+            {app.cloudState === "active" && `Quedan ${app.cloudDaysLeft} días. La app ofrece renovar una sola vez, 15 días antes.`}
+            {app.cloudState === "expiring" && (app.cloudDaysLeft === 0 ? "Vence hoy." : `Vence en ${app.cloudDaysLeft} días. La app ya le ofreció renovar.`)}
+            {app.cloudState === "grace" && `Ya no sube copias nuevas. Puede ver y descargar las que tiene hasta el ${formatDate(app.cloudAccessUntil!)}.`}
+            {app.cloudState === "off" && "Cerrada: la app no sube ni descarga copias. Sus datos en el teléfono siguen intactos."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setActivatingCloud(true)}>
+              <Cloud className="h-4 w-4" /> {app.cloudState === "active" || app.cloudState === "expiring" ? "Renovar nube" : "Activar nube"}
+            </Button>
+            {(app.cloudState === "active" || app.cloudState === "expiring" || app.cloudState === "own") && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={deactivateCloud.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Desactivar la nube de ${app.name}? Deja de subir copias desde hoy y tiene ${CLOUD_GRACE_DAYS} días para descargar las que tiene.`)) deactivateCloud.mutate();
+                }}
+              >
+                <CloudOff className="h-4 w-4" /> Desactivar
               </Button>
             )}
           </div>
@@ -297,8 +405,26 @@ export default function AppDetail() {
         </section>
       )}
 
+      {cloudHistory.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="sd-eyebrow">Historial de la nube</h2>
+          <Card className="divide-y divide-[var(--sd-line)]">
+            {cloudHistory.map((r) => (
+              <div key={r.at} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
+                <span>{r.action === "app_cloud_activated" ? `Activada ${r.years === 1 ? "1 año" : `${r.years} años`} · hasta ${formatDate(r.to)}` : `Desactivada · vencida el ${formatDate(r.to)}`}</span>
+                <span className="text-muted-foreground">
+                  {r.amount != null ? `${formatMoney(r.amount, "COP")} · ` : ""}
+                  {formatDateTime(r.at)}
+                </span>
+              </div>
+            ))}
+          </Card>
+        </section>
+      )}
+
       {editing && <AppDialog open={editing} onOpenChange={setEditing} app={app} />}
       {renewing && <RenewDialog app={app} open={renewing} onOpenChange={setRenewing} />}
+      {activatingCloud && <CloudDialog app={app} open={activatingCloud} onOpenChange={setActivatingCloud} />}
     </div>
   );
 }

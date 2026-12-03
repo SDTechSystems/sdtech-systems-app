@@ -1,4 +1,4 @@
-import { RENEWAL_NOTICE_DAYS, daysBetween, licenseState, releasesForApp } from "../../shared/apps";
+import { CLOUD_GRACE_DAYS, RENEWAL_NOTICE_DAYS, cloudStatus, daysBetween, licenseState, releasesForApp } from "../../shared/apps";
 import { todayBogota } from "../../shared/dates";
 import type { Env } from "../env";
 import { now } from "../http";
@@ -25,7 +25,9 @@ const iso = (v: unknown): string | null => {
 
 /**
  * POST /api/apps/checkin (clientes.sdtechsystems.dev), con `Authorization: Bearer <clave de la app>`.
- * La app reporta versión y fechas de copia; recibe su licencia y las novedades que le tocan.
+ * La app reporta versión y fechas de copia; recibe su licencia, el estado de su copia en la nube
+ * (la app deja de subir copias cuando `canUpload` es falso y cierra la nube cuando `canDownload` lo es)
+ * y las novedades que le tocan.
  */
 export async function handleAppCheckin(request: Request, env: Env): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -64,6 +66,7 @@ export async function handleAppCheckin(request: Request, env: Env): Promise<Resp
       daysLeft: daysBetween(today, app.updatesUntil),
       noticeDays: RENEWAL_NOTICE_DAYS,
     },
+    cloud: { ...cloudStatus(app.cloudMode, app.cloudUntil, today), graceDays: CLOUD_GRACE_DAYS },
     releases,
     contact: { name: settings.company.name, phone: settings.company.phone, website: settings.company.website },
   });

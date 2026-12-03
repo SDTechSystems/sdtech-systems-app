@@ -119,4 +119,12 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX IF NOT EXISTS idx_app_releases_published ON app_releases (published_at)`,
     ],
   },
+  {
+    id: "0009_app_cloud",
+    statements: [
+      // Copia en la nube por app. Las apps ya registradas quedan «own» (sin vencimiento); las nuevas, «plan».
+      `ALTER TABLE apps ADD COLUMN cloud_mode TEXT NOT NULL DEFAULT 'own' CHECK(cloud_mode IN ('own','plan'))`,
+      `ALTER TABLE apps ADD COLUMN cloud_until TEXT`,
+    ],
+  },
 ];

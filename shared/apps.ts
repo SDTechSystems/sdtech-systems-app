@@ -1,4 +1,5 @@
-import type { AppRelease, ClientApp, LicenseState } from "./types";
+import { addDays } from "./dates";
+import type { AppRelease, ClientApp, CloudMode, CloudState, LicenseState } from "./types";
 
 /** Compara versiones tipo "2026.11.28.3" número por número. */
 export function compareVersions(a: string, b: string): number {
@@ -46,4 +47,43 @@ export function releasesForApp(releases: AppRelease[], app: Pick<ClientApp, "id"
     if (!forApp) return false;
     return r.publishedAt.slice(0, 10) <= app.updatesUntil;
   });
+}
+
+/** Suma meses a una fecha AAAA-MM-DD (31 de enero + 1 mes → 28 o 29 de febrero). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+  return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+
+/** Meses de copia en la nube incluidos al registrar una app nueva. */
+export const CLOUD_INCLUDED_MONTHS = 3;
+/** Días después del vencimiento en que la app aún puede ver y descargar sus copias (sin subir nuevas). */
+export const CLOUD_GRACE_DAYS = 60;
+/** La app ofrece renovar la nube desde estos días antes del vencimiento. */
+export const CLOUD_NOTICE_DAYS = 15;
+
+export interface CloudStatus {
+  mode: CloudMode;
+  state: CloudState;
+  until: string | null;
+  daysLeft: number | null;
+  accessUntil: string | null;
+  canUpload: boolean;
+  canDownload: boolean;
+}
+
+/** Estado de la copia en la nube de una app en la fecha `today`. */
+export function cloudStatus(mode: CloudMode, until: string | null, today: string): CloudStatus {
+  if (mode === "own") return { mode, state: "own", until: null, daysLeft: null, accessUntil: null, canUpload: true, canDownload: true };
+  if (!until) return { mode, state: "off", until: null, daysLeft: null, accessUntil: null, canUpload: false, canDownload: false };
+  const daysLeft = daysBetween(today, until);
+  const accessUntil = addDays(until, CLOUD_GRACE_DAYS);
+  let state: CloudState;
+  if (daysLeft < 0) state = today <= accessUntil ? "grace" : "off";
+  else state = daysLeft <= CLOUD_NOTICE_DAYS ? "expiring" : "active";
+  return { mode, state, until, daysLeft, accessUntil, canUpload: state === "active" || state === "expiring", canDownload: state !== "off" };
 }

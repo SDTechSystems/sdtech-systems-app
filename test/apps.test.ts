@@ -3,8 +3,8 @@ import worker from "../worker/index";
 import { handleApps } from "../worker/api/apps";
 import { handleAppReleases } from "../worker/api/app-releases";
 import { pingApps } from "../worker/apps/checkin";
-import { addYears, compareVersions, licenseState, releasesForApp } from "../shared/apps";
-import { todayBogota } from "../shared/dates";
+import { CLOUD_GRACE_DAYS, addMonths, addYears, cloudStatus, compareVersions, licenseState, releasesForApp } from "../shared/apps";
+import { addDays, todayBogota } from "../shared/dates";
 import type { AppDevice, AppRelease, AppSummary } from "../shared/types";
 import { jsonRequest, makeEnv } from "./helpers";
 import { B, newClient, owner, socio, type TestEnv } from "./fixtures";
@@ -131,5 +131,51 @@ describe("devices behind", () => {
     await checkin(env, b.appKey, { deviceId: "b", version: "2026.11.20.1" });
     const list = ((await (await call(env, "GET", ["apps"])).json()) as { apps: AppSummary[] }).apps;
     expect(list.find((x) => x.id === b.id)).toMatchObject({ devices: 1, devicesUpToDate: 0, latestVersion: "2026.11.20.1" });
+  });
+});
+
+describe("cloud backup per app", () => {
+  it("knows each state: own, active, expiring, grace and off", () => {
+    expect(addMonths("2026-11-30", 3)).toBe("2027-02-28");
+    expect(cloudStatus("own", null, "2030-01-01")).toMatchObject({ state: "own", canUpload: true, canDownload: true });
+    expect(cloudStatus("plan", "2027-03-01", "2026-12-01")).toMatchObject({ state: "active", canUpload: true, daysLeft: 90 });
+    expect(cloudStatus("plan", "2026-12-10", "2026-12-01").state).toBe("expiring");
+    expect(cloudStatus("plan", "2026-12-01", "2026-12-01")).toMatchObject({ state: "expiring", canUpload: true });
+    const grace = cloudStatus("plan", "2026-11-30", "2026-12-01");
+    expect(grace).toMatchObject({ state: "grace", canUpload: false, canDownload: true, accessUntil: addDays("2026-11-30", CLOUD_GRACE_DAYS) });
+    expect(cloudStatus("plan", "2026-11-30", addDays("2026-11-30", CLOUD_GRACE_DAYS)).state).toBe("grace");
+    expect(cloudStatus("plan", "2026-11-30", addDays("2026-11-30", CLOUD_GRACE_DAYS + 1))).toMatchObject({ state: "off", canDownload: false });
+  });
+
+  it("gives new apps three months included, and own apps no expiry", async () => {
+    const env = await makeEnv();
+    const app = await newApp(env);
+    expect(app).toMatchObject({ cloudMode: "plan", cloudUntil: addMonths(todayBogota(), 3), cloudState: "active" });
+    const c = await newClient(env, "Mamá");
+    const own = (await (await call(env, "POST", ["apps"], { clientId: c.id, name: "Propia", kind: "otro", cloudMode: "own" })).json()) as { app: AppSummary };
+    expect(own.app).toMatchObject({ cloudMode: "own", cloudUntil: null, cloudState: "own" });
+  });
+
+  it("activates, extends and deactivates, and the app sees it on check-in", async () => {
+    const env = await makeEnv();
+    const app = await newApp(env);
+    const today = todayBogota();
+
+    const off = (await (await call(env, "POST", ["apps", app.id, "cloud", "deactivate"])).json()) as { app: AppSummary };
+    expect(off.app).toMatchObject({ cloudUntil: addDays(today, -1), cloudState: "grace" });
+    let seen = (await (await checkin(env, app.appKey, { deviceId: "d", version: "1" })).json()) as { cloud: { state: string; canUpload: boolean; canDownload: boolean; graceDays: number } };
+    expect(seen.cloud).toMatchObject({ state: "grace", canUpload: false, canDownload: true, graceDays: CLOUD_GRACE_DAYS });
+
+    const on = (await (await call(env, "POST", ["apps", app.id, "cloud", "activate"], { years: 1, amount: 100000 })).json()) as { app: AppSummary; cloudHistory: { action: string; amount?: number }[] };
+    expect(on.app).toMatchObject({ cloudUntil: addYears(today, 1), cloudState: "active" });
+    expect(on.cloudHistory.map((h) => h.action)).toEqual(["app_cloud_activated", "app_cloud_deactivated"]);
+    const more = (await (await call(env, "POST", ["apps", app.id, "cloud", "activate"], {})).json()) as { app: AppSummary };
+    expect(more.app.cloudUntil).toBe(addYears(today, 2));
+    seen = (await (await checkin(env, app.appKey, { deviceId: "d", version: "1" })).json()) as typeof seen;
+    expect(seen.cloud).toMatchObject({ state: "active", canUpload: true });
+
+    const edited = (await (await call(env, "PATCH", ["apps", app.id], { cloudMode: "own" })).json()) as { app: AppSummary };
+    expect(edited.app).toMatchObject({ cloudMode: "own", cloudUntil: null, cloudState: "own" });
+    expect((await call(env, "PATCH", ["apps", app.id], { cloudMode: "plan" })).status).toBe(400);
   });
 });

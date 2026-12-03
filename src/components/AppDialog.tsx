@@ -2,10 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { addYears } from "../../shared/apps";
+import { CLOUD_INCLUDED_MONTHS, addMonths, addYears } from "../../shared/apps";
 import { todayBogota } from "../../shared/dates";
 import { parseMoneyInput } from "../../shared/money";
-import type { AppKind, AppStatus, AppSummary, Client } from "../../shared/types";
+import type { AppKind, AppStatus, AppSummary, Client, CloudMode } from "../../shared/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -30,13 +30,15 @@ export function AppDialog({ open, onOpenChange, app }: { open: boolean; onOpenCh
   const [price, setPrice] = useState(app?.price != null ? priceText(app.price, "COP") : "");
   const [licenseStart, setLicenseStart] = useState(app?.licenseStart ?? todayBogota());
   const [updatesUntil, setUpdatesUntil] = useState(app?.updatesUntil ?? addYears(todayBogota(), 1));
+  const [cloudMode, setCloudMode] = useState<CloudMode>(app?.cloudMode ?? "plan");
+  const [cloudUntil, setCloudUntil] = useState(app?.cloudUntil ?? addMonths(app?.licenseStart ?? todayBogota(), CLOUD_INCLUDED_MONTHS));
   const [status, setStatus] = useState<AppStatus>(app?.status ?? "active");
   const [notes, setNotes] = useState(app?.notes ?? "");
   const clients = useQuery({ queryKey: ["clients", "", false], queryFn: () => apiGet<{ clients: Client[] }>("/api/admin/clients?q=&archived=0"), enabled: open && !app });
 
   const save = useMutation({
     mutationFn: () => {
-      const body = { clientId, name, kind, url, color, plan, price: price.trim() ? parseMoneyInput(price, "COP") : null, licenseStart, updatesUntil, status, notes };
+      const body = { clientId, name, kind, url, color, plan, price: price.trim() ? parseMoneyInput(price, "COP") : null, licenseStart, updatesUntil, cloudMode, cloudUntil: cloudMode === "own" ? null : cloudUntil, status, notes };
       return app ? apiSend<{ app: AppSummary }>("PATCH", `/api/admin/apps/${app.id}`, body) : apiSend<{ app: AppSummary }>("POST", "/api/admin/apps", body);
     },
     onSuccess: (r) => {
@@ -130,13 +132,36 @@ export function AppDialog({ open, onOpenChange, app }: { open: boolean; onOpenCh
               <Label htmlFor="app-start">Inicio</Label>
               <Input id="app-start" type="date" value={licenseStart} onChange={(e) => {
                 setLicenseStart(e.target.value);
-                if (!app && e.target.value) setUpdatesUntil(addYears(e.target.value, 1));
+                if (!app && e.target.value) {
+                  setUpdatesUntil(addYears(e.target.value, 1));
+                  setCloudUntil(addMonths(e.target.value, CLOUD_INCLUDED_MONTHS));
+                }
               }} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="app-until">Actualizaciones hasta</Label>
               <Input id="app-until" type="date" value={updatesUntil} onChange={(e) => setUpdatesUntil(e.target.value)} />
             </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Copia en la nube</Label>
+              <Select value={cloudMode} onValueChange={(v) => setCloudMode(v as CloudMode)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="plan">Con vencimiento</SelectItem>
+                  <SelectItem value="own">Sin vencimiento (app propia)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {cloudMode === "plan" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="app-cloud-until">Nube hasta</Label>
+                <Input id="app-cloud-until" type="date" value={cloudUntil} onChange={(e) => setCloudUntil(e.target.value)} />
+              </div>
+            )}
           </div>
           {app && (
             <div className="space-y-1.5">

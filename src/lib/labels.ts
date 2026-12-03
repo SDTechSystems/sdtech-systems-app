@@ -62,6 +62,8 @@ const ERRORS: Record<string, string> = {
   invalid_app_url: "Revisa el enlace de la app",
   invalid_color: "El color debe ser un código como #0A7CC1",
   invalid_years: "Renueva entre 1 y 5 años",
+  invalid_cloud_mode: "Escoge cómo funciona la nube",
+  cloud_until_required: "Pon hasta cuándo va la nube",
   release_title_required: "Escribe un título (hasta 120 caracteres)",
   release_body_required: "Escribe el mensaje (hasta 2.000 caracteres)",
   invalid_audience: "Escoge a quién va la novedad",
@@ -162,5 +164,7 @@ const ACTIVITY: Record<string, string> = {
   app_updated: "Actualizó una app",
   app_renewed: "Renovó las actualizaciones de una app",
   app_key_rotated: "Cambió la clave de una app",
+  app_cloud_activated: "Activó la copia en la nube de una app",
+  app_cloud_deactivated: "Desactivó la copia en la nube de una app",
 };
 export const activityLabel = (action: string): string => ACTIVITY[action] ?? action;
