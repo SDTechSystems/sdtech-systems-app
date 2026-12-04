@@ -4,6 +4,7 @@ import { DEFAULT_TEMPLATES, fillTemplate } from "../../shared/templates";
 import type { Billing, CatalogItem, Collection, PhaseStatus, ProjectStatus, Quote, QuoteStatus, Service, SubscriptionKind } from "../../shared/types";
 import { ApiError } from "./api";
 import { DriveUploadError, DriveUploadInterrupted } from "./drive-upload";
+import { PanelOutdated } from "./panel-version";
 
 export const SERVICE_LABEL: Record<Service, string> = {
   web: "Páginas web",
@@ -71,6 +72,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export function errorMessage(e: unknown): string {
+  if (e instanceof PanelOutdated) return "Hay una versión nueva del panel. Toca «Recargar» para seguir.";
   if (e instanceof DriveUploadInterrupted) return errorMessage(e.reason);
   if (e instanceof ApiError) return ERRORS[e.code] ?? `Algo salió mal (${e.code})`;
   if (e instanceof DriveUploadError) return "Google Drive no aceptó la subida. Intenta de nuevo.";

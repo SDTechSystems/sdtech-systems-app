@@ -31,8 +31,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webp}"],
-        // La librería de PDF (src/pdf/render.ts) se baja solo al generar un documento; el PDF del portal (/pdf/) no es del panel.
-        globIgnores: ["pdf/**", "assets/render-*.js"],
+        // La librería de PDF (src/pdf/render.ts) va en la caché con el resto: así el panel guardado en el celular
+        // siempre tiene la suya, aunque ya se haya publicado una versión nueva. El PDF del portal (/pdf/) no es del panel.
+        globIgnores: ["pdf/**"],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

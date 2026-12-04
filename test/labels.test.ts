@@ -45,3 +45,16 @@ it("explains the Drive errors in Spanish, with the relay's bad URL apart from th
   expect(msg("invalid_upload_url")).not.toBe(msg("invalid_url"));
   expect(msg("invalid_upload_url")).not.toMatch(/link de pago/);
 });
+
+it("asks to reload when the open panel is older than the published one", async () => {
+  const { errorMessage } = await import("../src/lib/labels");
+  const { loadPart, PanelOutdated } = await import("../src/lib/panel-version");
+  const missing = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: /assets/render-D0YpisTO.js"));
+  const outdated = await loadPart(missing, () => true).catch((e) => e);
+  expect(outdated).toBeInstanceOf(PanelOutdated);
+  expect(errorMessage(outdated)).toBe("Hay una versión nueva del panel. Toca «Recargar» para seguir.");
+  // Sin internet sigue siendo un problema de conexión.
+  const offline = await loadPart(missing, () => false).catch((e) => e);
+  expect(errorMessage(offline)).toBe("No se pudo conectar. Revisa tu internet.");
+  expect(await loadPart(() => Promise.resolve(7), () => true)).toBe(7);
+});

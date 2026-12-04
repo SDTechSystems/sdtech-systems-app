@@ -11,6 +11,7 @@ import type { Collection, Invoice, Quote, Settings } from "../../shared/types";
 import { saveDocToDrive } from "@/lib/drive-upload";
 import { driveReady, useGoogleStatus } from "@/lib/google";
 import { errorMessage, firstName, quoteWhatsAppText } from "@/lib/labels";
+import { loadPart, PanelOutdated, reloadPanel } from "@/lib/panel-version";
 import { getPortalUrl } from "@/lib/quote-actions";
 import { canShareFiles, sharePdf, type ShareResult } from "@/lib/share-pdf";
 import { useSettingsQuery } from "@/lib/useSettings";
@@ -38,7 +39,7 @@ export function pdfDocText(d: PdfDoc, settings: Settings, portalUrl: string): st
 
 async function buildPdf(d: PdfDoc, settings: Settings) {
   // La librería de PDF se carga solo aquí, para no hacer más pesado el panel.
-  const [portalUrl, { renderPdf, pdfFileName }] = await Promise.all([getPortalUrl(d.doc.clientId), import("./render")]);
+  const [portalUrl, { renderPdf, pdfFileName }] = await Promise.all([getPortalUrl(d.doc.clientId), loadPart(() => import("./render"))]);
   const model = pdfDocModel(d, settings, portalUrl);
   return { blob: await renderPdf(model), fileName: pdfFileName(model), text: pdfDocText(d, settings, portalUrl) };
 }
@@ -78,7 +79,12 @@ export async function saveDocPdfToDrive(d: PdfDoc, settings: Settings): Promise<
 export function saveDocInBackground(d: PdfDoc, settings: Settings): void {
   const run = () => {
     saveDocPdfToDrive(d, settings).catch((e) =>
-      toast.error(`No pudimos guardar ${d.doc.number} en Drive`, { description: errorMessage(e), duration: 30_000, action: { label: "Reintentar", onClick: run } }),
+      toast.error(`No pudimos guardar ${d.doc.number} en Drive`, {
+        description: errorMessage(e),
+        duration: 30_000,
+        // Con el panel viejo, reintentar falla igual: hay que recargar (el documento ya quedó guardado).
+        action: e instanceof PanelOutdated ? { label: "Recargar", onClick: reloadPanel } : { label: "Reintentar", onClick: run },
+      }),
     );
   };
   run();
@@ -122,6 +128,11 @@ export function warmPdf(load: () => Promise<void> = async () => (await import(".
   });
 }
 
+/** Un error en un aviso; si el panel quedó viejo, con el botón «Recargar». */
+function showError(e: unknown): void {
+  toast.error(errorMessage(e), e instanceof PanelOutdated ? { duration: 30_000, action: { label: "Recargar", onClick: reloadPanel } } : undefined);
+}
+
 /** Muestra el aviso de «Enviar»; si el navegador pidió un toque nuevo, con el botón «Compartir». */
 function notify(result: ShareResult): void {
   const message = sendNotice(result, onPhone());
@@ -135,7 +146,7 @@ function notify(result: ShareResult): void {
     action: {
       label: "Compartir",
       onClick: () => {
-        result.share().then(notify, (e) => toast.error(errorMessage(e)));
+        result.share().then(notify, showError);
       },
     },
   });
@@ -156,7 +167,7 @@ export function useDocPdf() {
     try {
       await job();
     } catch (e) {
-      toast.error(errorMessage(e));
+      showError(e);
     } finally {
       setBusy(null);
     }
@@ -177,7 +188,7 @@ export function useDocPdf() {
         await saveDocPdfToDrive(d, settings);
         toast.success(`${d.doc.number} guardado en Drive`);
       } catch (e) {
-        toast.error(errorMessage(e));
+        showError(e);
       } finally {
         setSaving((s) => s.filter((x) => x !== id));
       }
