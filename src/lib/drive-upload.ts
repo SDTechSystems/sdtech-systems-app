@@ -1,6 +1,7 @@
 import type { DocModel } from "../../shared/docs/model";
 import type { Project } from "../../shared/types";
 import { ApiError, apiFetch, jsonInit } from "./api";
+import { loadPart } from "./panel-version";
 
 /** Dónde queda el archivo: la carpeta del proyecto (entrega) o la del documento. */
 export type DriveTarget = { type: "delivery"; projectId: string } | { type: "quote" | "collection" | "receipt"; id: string };
@@ -191,7 +192,7 @@ export const driveDocName = (model: DocModel, fileName: string): string =>
 /** Arma el PDF del documento y lo guarda (o reemplaza) en su carpeta de Drive. */
 export async function saveDocToDrive(target: DriveTarget, model: DocModel): Promise<void> {
   // La librería de PDF se carga solo aquí, para no hacer más pesado el panel.
-  const { renderPdf, pdfFileName } = await import("../pdf/render");
+  const { renderPdf, pdfFileName } = await loadPart(() => import("../pdf/render"));
   const blob = await renderPdf(model);
   await uploadToDrive(target, new File([blob], driveDocName(model, pdfFileName(model)), { type: "application/pdf" }));
 }
