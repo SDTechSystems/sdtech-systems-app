@@ -50,7 +50,7 @@ export function SettingsBusiness() {
           <CardTitle className="text-base">Empresa y pagos</CardTitle>
           <CardDescription>Aparecen en las cotizaciones y en la página del cliente.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
           <Field id="cname" label="Nombre" value={s.company.name} onChange={(v) => set("company", { name: v })} />
           <Field id="cphone" label="Teléfono / WhatsApp" value={s.company.phone} onChange={(v) => set("company", { phone: v })} />
           <Field id="cemail" label="Correo" value={s.company.email} onChange={(v) => set("company", { email: v })} />
@@ -59,7 +59,7 @@ export function SettingsBusiness() {
           <Field id="ctax" label="Leyenda fiscal" value={s.company.taxNote} onChange={(v) => set("company", { taxNote: v })} hint="Sale en las cuentas de cobro y los recibos." />
           <Field id="breb" label="Llave Bre-B" value={s.payment.brebKey} onChange={(v) => set("payment", { brebKey: v })} />
           <Field id="bank" label="Banco de la llave" value={s.payment.bank} onChange={(v) => set("payment", { bank: v })} />
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-full">
             <Field id="usd" label="Datos de pago para cotizaciones en dólares" value={s.payment.usdText} onChange={(v) => set("payment", { usdText: v })} hint="Si lo dejas vacío, la cotización dice que los datos se envían por chat." />
           </div>
         </CardContent>
@@ -83,7 +83,7 @@ export function SettingsBusiness() {
             <Label htmlFor="conds">Condiciones por defecto (una por línea)</Label>
             <Textarea id="conds" rows={8} value={s.quotes.conditions} onChange={(e) => set("quotes", { conditions: e.target.value })} />
           </div>
-          <Button disabled={save.isPending} onClick={() => save.mutate({ company: s.company, payment: s.payment, quotes: s.quotes })}>
+          <Button className="h-auto min-h-10 whitespace-normal text-center" disabled={save.isPending} onClick={() => save.mutate({ company: s.company, payment: s.payment, quotes: s.quotes })}>
             Guardar empresa, pagos y cotizaciones
           </Button>
         </CardContent>
@@ -110,7 +110,7 @@ export function PhaseTemplatesCard() {
         <CardDescription>Una fase por línea. Se usan al crear proyectos nuevos; los proyectos existentes no cambian.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
           {(Object.keys(text) as Service[]).map((svc) => (
             <div key={svc} className="space-y-1.5">
               <Label htmlFor={`t-${svc}`}>{SERVICE_LABEL[svc]}</Label>

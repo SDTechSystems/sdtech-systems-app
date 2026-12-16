@@ -201,10 +201,13 @@ export const handlePhases: Handler = async (request, env, session, path) => {
   const name = body.name !== undefined ? body.name.trim() : row.name;
   if (!name) return error(400, "name_required");
   const status = body.status ?? row.status;
+  const statusChanged = status !== row.status;
   const t = now();
   const stmts = [
     db
-      .prepare("UPDATE phases SET name = ?, status = ?, due_date = ?, client_note = ?, done_at = CASE WHEN ? = 'done' THEN COALESCE(done_at, ?) ELSE NULL END WHERE id = ?")
+      .prepare(
+        "UPDATE phases SET name = ?, status = ?, due_date = ?, client_note = ?, done_at = CASE WHEN ? = 'done' THEN COALESCE(done_at, ?) ELSE NULL END, started_by = CASE WHEN ? THEN NULL ELSE started_by END WHERE id = ?",
+      )
       .bind(
         name,
         status,
@@ -212,20 +215,64 @@ export const handlePhases: Handler = async (request, env, session, path) => {
         body.clientNote !== undefined ? body.clientNote?.trim() || null : row.client_note,
         status,
         t,
+        statusChanged ? 1 : 0,
         id,
       ),
   ];
   if (!row.parent_id && row.status === "in_progress" && status === "done") {
+    // Al completar una fase, la siguiente pendiente queda en curso y recuerda quién la inició.
     stmts.push(
       db
         .prepare(
-          "UPDATE phases SET status = 'in_progress' WHERE id = (SELECT id FROM phases WHERE project_id = ? AND parent_id IS NULL AND position > ? AND status = 'pending' ORDER BY position LIMIT 1)",
+          "UPDATE phases SET status = 'in_progress', started_by = ? WHERE id = (SELECT id FROM phases WHERE project_id = ? AND parent_id IS NULL AND position > ? AND status = 'pending' ORDER BY position LIMIT 1)",
         )
-        .bind(row.project_id, row.position),
+        .bind(id, row.project_id, row.position),
     );
   }
-  stmts.push(logActivity(db, session.email, "project", row.project_id, "phase", { name, status }));
+  if (row.status === "done" && status !== "done") {
+    // Desmarcar una fase hecha deshace el inicio automático de la siguiente, si nadie la ha tocado.
+    stmts.push(db.prepare("UPDATE phases SET status = CASE WHEN status = 'in_progress' THEN 'pending' ELSE status END, started_by = NULL WHERE started_by = ?").bind(id));
+  }
+  stmts.push(...(await phaseLog(db, session.email, row, name, status, body.status !== undefined && statusChanged)));
   await db.batch(stmts);
   await db.prepare("UPDATE projects SET updated_at = ? WHERE id = ?").bind(t, row.project_id).run();
   return json({ project: await loadProject(db, row.project_id, money) });
 };
+
+/** Toques seguidos sobre la misma fase (mismos 10 minutos, misma persona) dejan una sola línea en el historial. */
+const PHASE_LOG_MERGE_MS = 10 * 60 * 1000;
+
+async function phaseLog(
+  db: D1Database,
+  actor: string,
+  row: { id: string; project_id: string; status: PhaseStatus },
+  name: string,
+  status: PhaseStatus,
+  statusChanged: boolean,
+): Promise<D1PreparedStatement[]> {
+  if (!statusChanged) return [logActivity(db, actor, "project", row.project_id, "phase", { phaseId: row.id, name, status })];
+  const last = await db
+    .prepare("SELECT id, at, actor, action, detail FROM activity_log WHERE entity_type = 'project' AND entity_id = ? ORDER BY at DESC, rowid DESC LIMIT 1")
+    .bind(row.project_id)
+    .first<{ id: string; at: string; actor: string; action: string; detail: string | null }>();
+  let from: PhaseStatus = row.status;
+  const stmts: D1PreparedStatement[] = [];
+  if (last && last.action === "phase" && last.actor === actor && Date.now() - Date.parse(last.at) < PHASE_LOG_MERGE_MS) {
+    const d = parseDetail(last.detail);
+    if (d?.phaseId === row.id && d.from) {
+      from = d.from;
+      stmts.push(db.prepare("DELETE FROM activity_log WHERE id = ?").bind(last.id));
+    }
+  }
+  // Si los toques dejaron la fase como estaba, no queda nada que registrar.
+  if (from !== status) stmts.push(logActivity(db, actor, "project", row.project_id, "phase", { phaseId: row.id, name, from, status }));
+  return stmts;
+}
+
+function parseDetail(detail: string | null): { phaseId?: string; from?: PhaseStatus } | null {
+  try {
+    return detail ? (JSON.parse(detail) as { phaseId?: string; from?: PhaseStatus }) : null;
+  } catch {
+    return null;
+  }
+}

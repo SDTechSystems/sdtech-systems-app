@@ -4,16 +4,20 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/session";
 
-const NAV = [
+type NavItem = { to: string; label: string; short?: string; icon: typeof Home; owner: boolean; mobile: boolean };
+
+const NAV: NavItem[] = [
   { to: "/", label: "Inicio", icon: Home, owner: false, mobile: true },
   { to: "/clientes", label: "Clientes", icon: Users, owner: false, mobile: true },
-  { to: "/cotizaciones", label: "Cotizaciones", icon: FileText, owner: true, mobile: true },
+  { to: "/cotizaciones", label: "Cotizaciones", short: "Cotizar", icon: FileText, owner: true, mobile: true },
   { to: "/proyectos", label: "Proyectos", icon: FolderKanban, owner: false, mobile: true },
   { to: "/apps", label: "Apps", icon: AppWindow, owner: true, mobile: true },
   { to: "/suscripciones", label: "Suscripciones", icon: Repeat, owner: true, mobile: false },
   { to: "/catalogo", label: "Catálogo", icon: Package, owner: true, mobile: false },
   { to: "/ajustes", label: "Ajustes", icon: Settings, owner: true, mobile: false },
 ];
+
+const TAB = "flex min-w-0 flex-col items-center justify-center gap-1 py-2.5 text-[9px] leading-tight min-[360px]:text-[10px] min-[420px]:text-[11px]";
 
 export function AppLayout() {
   const { data: me } = useMe();
@@ -62,7 +66,7 @@ export function AppLayout() {
         <img src="/brand/logo-white.svg" alt="SD Tech Systems" className="h-8" />
       </header>
 
-      <main className="flex-1 pb-24 md:ml-64 md:pb-10">
+      <main className="min-w-0 flex-1 pb-24 md:ml-64 md:pb-10">
         <div key={pathname} className="sd-arrive mx-auto max-w-5xl px-4 py-6 md:px-10 md:py-10">
           <Outlet />
         </div>
@@ -70,7 +74,7 @@ export function AppLayout() {
 
       {more && (
         <div className="fixed inset-0 z-30 md:hidden" onClick={() => setMore(false)}>
-          <div className="sd-arrive absolute bottom-20 right-3 w-52 rounded-2xl border border-[#2f4664] bg-[#0a1729f2] p-1.5 shadow-2xl backdrop-blur">
+          <div className="sd-arrive absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 w-52 rounded-2xl border border-[#2f4664] bg-[#0a1729f2] p-1.5 shadow-2xl backdrop-blur">
             {mobileMore.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm hover:bg-[#12294a]">
                 <Icon className="h-4 w-4 text-[var(--sd-cyan)]" /> {label}
@@ -81,28 +85,32 @@ export function AppLayout() {
       )}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-[var(--sd-line)] bg-[var(--sd-ink)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-        style={{ gridTemplateColumns: `repeat(${mobileMain.length + (mobileMore.length ? 1 : 0)}, 1fr)` }}
+        aria-label="Navegación principal"
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-[var(--sd-line)] bg-[var(--sd-ink)] px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
+        style={{ gridTemplateColumns: `repeat(${mobileMain.length + (mobileMore.length ? 1 : 0)}, minmax(0, 1fr))` }}
       >
-        {mobileMain.map(({ to, label, icon: Icon }) => (
+        {mobileMain.map(({ to, label, short, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === "/"}
+            aria-label={label}
             onClick={() => setMore(false)}
-            className={({ isActive }) => cn("flex flex-col items-center gap-1 py-2.5 text-[11px]", isActive ? "font-semibold text-[var(--sd-cyan)]" : "text-[var(--sd-muted)]")}
+            className={({ isActive }) => cn(TAB, isActive ? "font-semibold text-[var(--sd-cyan)]" : "text-[var(--sd-muted)]")}
           >
-            <Icon className="h-5 w-5" />
-            {label}
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="max-w-full truncate">{short ?? label}</span>
           </NavLink>
         ))}
         {mobileMore.length > 0 && (
           <button
+            type="button"
+            aria-expanded={more}
             onClick={() => setMore(!more)}
-            className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px]", moreActive ? "font-semibold text-[var(--sd-cyan)]" : "text-[var(--sd-muted)]")}
+            className={cn(TAB, moreActive || more ? "font-semibold text-[var(--sd-cyan)]" : "text-[var(--sd-muted)]")}
           >
-            <MoreHorizontal className="h-5 w-5" />
-            Más
+            <MoreHorizontal className="h-5 w-5 shrink-0" />
+            <span className="max-w-full truncate">Más</span>
           </button>
         )}
       </nav>

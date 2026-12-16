@@ -29,7 +29,7 @@ export default function Quotes() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="sd-eyebrow mb-3">02 / Cotizaciones</p><h1 className="sd-title sd-caret text-[2rem] sm:text-5xl">Cotizaciones</h1></div>
         <Button asChild>
           <Link to="/cotizaciones/nueva">

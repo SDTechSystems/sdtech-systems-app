@@ -1,7 +1,7 @@
 import { History } from "lucide-react";
 import type { ActivityEntry } from "../../shared/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { activityLabel, formatDateTime } from "@/lib/labels";
+import { activityDetail, activityLabel, formatDateTime } from "@/lib/labels";
 
 export function ActivityCard({ activity }: { activity: ActivityEntry[] }) {
   if (!activity.length) return null;
@@ -17,7 +17,8 @@ export function ActivityCard({ activity }: { activity: ActivityEntry[] }) {
           {activity.map((a, i) => (
             <li key={i} className="text-sm">
               <p className="font-medium">{activityLabel(a.action)}</p>
-              <p className="text-muted-foreground">
+              {activityDetail(a) && <p className="break-words">{activityDetail(a)}</p>}
+              <p className="break-words text-muted-foreground">
                 {formatDateTime(a.at)} · {a.actor}
               </p>
             </li>

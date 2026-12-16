@@ -57,6 +57,59 @@ describe("projects API", () => {
     expect(after.progress).toBe(17);
   });
 
+  it("cycles a phase on, done and off, undoing the automatic start of the next one", async () => {
+    const env = await makeEnv();
+    const p = await brandProject(env);
+    const [brief, draft] = p.phases;
+    await phase(env, "PATCH", ["phases", brief.id], { status: "done" });
+    expect((await get(env, p.id)).phases[1].status).toBe("in_progress");
+    // Tercer toque: la fase hecha se apaga y la siguiente vuelve a pendiente.
+    await phase(env, "PATCH", ["phases", brief.id], { status: "pending" });
+    const after = await get(env, p.id);
+    expect(after.phases.map((f) => f.status)).toEqual(["pending", "pending", "pending", "pending", "pending", "pending"]);
+    expect(after.phases[0].doneAt).toBeNull();
+    expect(after.progress).toBe(0);
+    // Si la siguiente ya se movió a mano, no se toca.
+    await phase(env, "PATCH", ["phases", brief.id], { status: "in_progress" });
+    await phase(env, "PATCH", ["phases", brief.id], { status: "done" });
+    await phase(env, "PATCH", ["phases", draft.id], { status: "done" });
+    await phase(env, "PATCH", ["phases", brief.id], { status: "pending" });
+    const kept = await get(env, p.id);
+    expect(kept.phases.slice(0, 3).map((f) => f.status)).toEqual(["pending", "done", "in_progress"]);
+  });
+
+  it("does not chain undo through phases that were started later by hand", async () => {
+    const env = await makeEnv();
+    const p = await brandProject(env);
+    const [brief, draft, choice] = p.phases;
+    await phase(env, "PATCH", ["phases", brief.id], { status: "done" });
+    await phase(env, "PATCH", ["phases", draft.id], { status: "done" });
+    expect((await get(env, p.id)).phases[2].status).toBe("in_progress");
+    await phase(env, "PATCH", ["phases", draft.id], { status: "pending" });
+    const after = await get(env, p.id);
+    expect(after.phases.slice(0, 3).map((f) => f.status)).toEqual(["done", "pending", "pending"]);
+    expect(after.phases.find((f) => f.id === choice.id)!.status).toBe("pending");
+  });
+
+  it("keeps one history line for quick taps on the same phase and none when they cancel out", async () => {
+    const env = await makeEnv();
+    const p = await brandProject(env);
+    const draft = p.phases[1];
+    const phaseLines = async () => {
+      const r = (await (await proj(env, "GET", ["projects", p.id])).json()) as { activity: { action: string; detail: { from?: string; status?: string } }[] };
+      return r.activity.filter((a) => a.action === "phase").map((a) => a.detail);
+    };
+    await phase(env, "PATCH", ["phases", draft.id], { status: "in_progress" });
+    await phase(env, "PATCH", ["phases", draft.id], { status: "done" });
+    expect(await phaseLines()).toEqual([expect.objectContaining({ from: "pending", status: "done" })]);
+    await phase(env, "PATCH", ["phases", draft.id], { status: "pending" });
+    expect(await phaseLines()).toEqual([]);
+    // Otra persona deja su propia línea.
+    await phase(env, "PATCH", ["phases", draft.id], { status: "in_progress" }, socio);
+    await phase(env, "PATCH", ["phases", draft.id], { status: "done" });
+    expect((await phaseLines()).map((d) => d.status)).toEqual(["done", "in_progress"]);
+  });
+
   it("hides money from collaborators but lets them move phases", async () => {
     const env = await makeEnv();
     const p = await brandProject(env);

@@ -158,8 +158,8 @@ export default function Apps() {
                 </div>
               </div>
 
-              {/* Computador: tabla */}
-              <Card className="hidden overflow-hidden md:block">
+              {/* Computador ancho: tabla */}
+              <Card className="hidden overflow-x-auto xl:block">
                 <table className="w-full text-left">
                   <thead>
                     <tr className="sd-mono text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -194,10 +194,10 @@ export default function Apps() {
                 </table>
               </Card>
 
-              {/* Celular: tarjetas */}
-              <div className="sd-stagger space-y-2.5 md:hidden">
+              {/* Celular y tableta: tarjetas */}
+              <div className="sd-stagger grid gap-2.5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:hidden">
                 {apps.map((a) => (
-                  <Link key={a.id} to={`/apps/${a.id}`} className="block">
+                  <Link key={a.id} to={`/apps/${a.id}`} className="block min-w-0">
                     <Card className="space-y-3 p-4 active:bg-[#0f2440]">
                       <div className="flex items-center gap-3">
                         <AppAvatar app={a} />

@@ -168,3 +168,11 @@ const ACTIVITY: Record<string, string> = {
   app_cloud_deactivated: "Desactivó la copia en la nube de una app",
 };
 export const activityLabel = (action: string): string => ACTIVITY[action] ?? action;
+
+/** Línea extra del historial: para las fases, cuál y a qué estado pasó. */
+export function activityDetail(a: { action: string; detail: unknown }): string | null {
+  if (a.action !== "phase" || !a.detail || typeof a.detail !== "object") return null;
+  const d = a.detail as { name?: string; from?: PhaseStatus; status?: PhaseStatus };
+  if (!d.name || !d.status || !(d.status in phaseStatusLabel)) return null;
+  return d.from && d.from in phaseStatusLabel ? `${d.name}: ${phaseStatusLabel[d.from]} → ${phaseStatusLabel[d.status]}` : `${d.name}: ${phaseStatusLabel[d.status]}`;
+}

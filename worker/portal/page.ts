@@ -70,9 +70,9 @@ input:focus,textarea:focus{border-color:var(--cyan);outline:none}
 .quote-note{background:#0a1729;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;font-size:.92rem;white-space:pre-wrap}
 .pay{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 .pay h3{font:.625rem "SD Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin:0 0 10px;font-weight:400}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.sum div{background:#0a1729;border:1px solid var(--line);border-radius:12px;padding:10px 4px}.sum span{display:block;font:.6rem "SD Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}.sum b{font-size:.95rem;white-space:nowrap}
-.plans{list-style:none;padding:0;margin:12px 0 0}.plans li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed var(--line);font-size:.92rem}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}@media(max-width:359px){.sum{grid-template-columns:1fr}}
+.sum div{background:#0a1729;border:1px solid var(--line);border-radius:12px;padding:10px 4px}.sum span{display:block;font:.6rem "SD Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}.sum b{font-size:clamp(.8rem,3.4vw,.95rem);white-space:nowrap}
+.plans{list-style:none;padding:0;margin:12px 0 0}.plans li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed var(--line);font-size:.92rem}.plans li:first-child{border-top:0}
 .plans .st{font-size:.8rem;color:var(--soft)}.plans .overdue{color:#fb7185;font-weight:700}.plans .paid{color:#34d399}
 .change{border:1px solid #3a5f95;border-radius:14px;padding:12px;margin-top:10px;background:rgba(37,99,235,.08)}.change form{border-top:0;padding-top:0}
 .key{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--cyan);background:rgba(0,189,232,.08);border-radius:14px;padding:12px 14px;font-weight:700;color:var(--white)}

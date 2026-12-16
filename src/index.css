@@ -83,8 +83,9 @@
     @apply bg-background text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Parte una palabra solo si no cabe sola en la línea (correos, enlaces): nunca «Cotizacione / s». */
   h1, h2, h3 {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   a:focus-visible,
   button:focus-visible {
