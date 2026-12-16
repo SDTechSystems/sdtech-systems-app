@@ -127,4 +127,11 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE apps ADD COLUMN cloud_until TEXT`,
     ],
   },
+  {
+    id: "0010_phase_started_by",
+    statements: [
+      // Fase que dejó esta «en curso» sola al completarse. Si esa fase se desmarca, esta vuelve a pendiente.
+      `ALTER TABLE phases ADD COLUMN started_by TEXT`,
+    ],
+  },
 ];

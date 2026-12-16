@@ -32,7 +32,7 @@ export default function Clients() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="sd-eyebrow mb-3">01 / Clientes</p><h1 className="sd-title sd-caret text-[2rem] sm:text-5xl">Clientes</h1></div>
         <Button onClick={() => setCreating(true)}>
           <Plus className="h-4 w-4" /> Nuevo cliente

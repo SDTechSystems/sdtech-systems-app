@@ -29,7 +29,7 @@ export default function Catalog() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="sd-eyebrow mb-3">04 / Catálogo</p>
           <h1 className="sd-title sd-caret text-[2rem] sm:text-5xl">Catálogo</h1>

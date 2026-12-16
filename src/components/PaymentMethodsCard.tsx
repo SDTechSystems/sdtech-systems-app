@@ -46,7 +46,7 @@ export function PaymentMethodsCard() {
       <CardContent className="space-y-4">
         {methods.map((m, i) => (
           <div key={m.id} className="space-y-3 rounded-lg border border-border p-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor={`pm-name-${m.id}`}>Nombre</Label>
                 <Input id={`pm-name-${m.id}`} value={m.name} onChange={(e) => patch(i, { name: e.target.value })} />

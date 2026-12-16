@@ -30,17 +30,24 @@ import { useMe } from "@/lib/session";
 
 const NEXT: Record<PhaseStatus, PhaseStatus> = { pending: "in_progress", in_progress: "done", done: "pending" };
 
-function PhaseRow({ phase, onPatch, onDelete, child }: { phase: Phase; onPatch: (b: object) => void; onDelete?: () => void; child?: boolean }) {
+function PhaseRow({ phase, onPatch, onDelete, child, busy }: { phase: Phase; onPatch: (b: object) => void; onDelete?: () => void; child?: boolean; busy?: boolean }) {
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(phase.dueDate ?? "");
   const [note, setNote] = useState(phase.clientNote ?? "");
   return (
     <div className={child ? "ml-9" : ""}>
-      <div className="flex items-center gap-3 py-2">
-        <button aria-label={`Cambiar estado de ${phase.name}: ${phaseStatusLabel[phase.status]}`} onClick={() => onPatch({ status: NEXT[phase.status] })}>
+      <div className="flex items-center gap-1 py-1">
+        <button
+          type="button"
+          className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full disabled:cursor-wait"
+          aria-label={`Cambiar estado de ${phase.name}: ${phaseStatusLabel[phase.status]}`}
+          aria-busy={busy}
+          disabled={busy}
+          onClick={() => onPatch({ status: NEXT[phase.status] })}
+        >
           <PhaseIcon status={phase.status} />
         </button>
-        <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(!open)}>
+        <button type="button" className="min-w-0 flex-1 break-words py-1.5 text-left" onClick={() => setOpen(!open)}>
           <span className={phase.status === "done" ? "text-muted-foreground line-through" : phase.status === "in_progress" ? "font-semibold" : ""}>{phase.name}</span>
           {phase.dueDate && phase.status !== "done" && <span className="ml-2 text-xs text-muted-foreground">· {formatDate(phase.dueDate)}</span>}
           {phase.clientNote && <span className="block text-xs text-muted-foreground">{phase.clientNote}</span>}
@@ -107,10 +114,33 @@ export default function ProjectDetail() {
     qc.setQueryData(["project", id], (old: object | undefined) => ({ ...(old ?? {}), project: r.project }));
     qc.invalidateQueries({ queryKey: ["projects"] });
   };
+  const [busyPhases, setBusyPhases] = useState<Record<string, true>>({});
+  const setBusy = (phaseId: string, busy: boolean) =>
+    setBusyPhases((b) => {
+      const next = { ...b };
+      if (busy) next[phaseId] = true;
+      else delete next[phaseId];
+      return next;
+    });
   const patchPhase = useMutation({
-    mutationFn: ({ phaseId, body }: { phaseId: string; body: object }) => apiSend<{ project: Project }>("PATCH", `/api/admin/phases/${phaseId}`, body),
-    onSuccess: setProject,
-    onError: (e) => toast.error(errorMessage(e)),
+    mutationFn: ({ phaseId, body }: { phaseId: string; body: { status?: PhaseStatus } }) => apiSend<{ project: Project }>("PATCH", `/api/admin/phases/${phaseId}`, body),
+    onMutate: ({ phaseId, body }) => {
+      setBusy(phaseId, true);
+      // El círculo cambia al instante; la respuesta del servidor trae el estado final de todas las fases.
+      if (body.status)
+        qc.setQueryData(["project", id], (old: { project: Project } | undefined) =>
+          old ? { ...old, project: { ...old.project, phases: old.project.phases.map((f) => (f.id === phaseId ? { ...f, status: body.status! } : f)) } } : old,
+        );
+    },
+    onSuccess: (r) => {
+      setProject(r);
+      qc.invalidateQueries({ queryKey: ["project", id] });
+    },
+    onError: (e) => {
+      toast.error(errorMessage(e));
+      qc.invalidateQueries({ queryKey: ["project", id] });
+    },
+    onSettled: (_r, _e, { phaseId }) => setBusy(phaseId, false),
   });
   const deletePhase = useMutation({
     mutationFn: (phaseId: string) => apiSend<{ project: Project }>("DELETE", `/api/admin/phases/${phaseId}`),
@@ -183,19 +213,22 @@ export default function ProjectDetail() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Fases</CardTitle>
-          <p className="text-xs text-muted-foreground">Toca el círculo para avanzar: pendiente → en curso → hecha. Toca el nombre para poner fecha o nota.</p>
+          <p className="text-xs text-muted-foreground">
+            Toca el círculo: 1.º la inicia, 2.º la marca hecha y 3.º la apaga (si la siguiente se inició sola, también vuelve a pendiente). Toca el nombre para poner fecha o nota.
+          </p>
         </CardHeader>
         <CardContent className="divide-y">
           {top.map((f) => {
             const rounds = p.phases.filter((r) => r.parentId === f.id);
             return (
               <div key={f.id}>
-                <PhaseRow phase={f} onPatch={(body) => patchPhase.mutate({ phaseId: f.id, body })} />
+                <PhaseRow phase={f} busy={!!busyPhases[f.id]} onPatch={(body) => patchPhase.mutate({ phaseId: f.id, body })} />
                 {rounds.map((r) => (
                   <PhaseRow
                     key={r.id}
                     child
                     phase={r}
+                    busy={!!busyPhases[r.id]}
                     onPatch={(body) => patchPhase.mutate({ phaseId: r.id, body })}
                     onDelete={owner ? () => deletePhase.mutate(r.id) : undefined}
                   />
