@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { VitePWA } from "vite-plugin-pwa";
+import { NETWORK_ONLY_ROUTES } from "./shared/sw-routes";
 
 export default defineConfig({
   server: { host: "::", port: 8080 },
@@ -33,7 +34,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webp}"],
         // La librería de PDF (src/pdf/render.ts) se baja solo al generar un documento; el PDF del portal (/pdf/) no es del panel.
         globIgnores: ["pdf/**", "assets/render-*.js"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: NETWORK_ONLY_ROUTES,
       },
     }),
   ],
