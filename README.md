@@ -85,7 +85,7 @@ La base D1 `sdtech-systems` ya existe y su `database_id` está en `wrangler.json
 
 Si Zero Trust te pide escoger un plan, el **Free** basta (hasta 50 usuarios). Puede pedir una tarjeta aunque no cobre.
 
-Cuando la sesión de Access vence (dura 730 horas, unos 30 días), el panel lleva solo al login por `/api/login` y vuelve a la misma página. No basta con recargar: el service worker contesta las páginas desde el equipo, menos las rutas `/api/`.
+Cuando la sesión de Access vence (dura 730 horas, unos 30 días), el panel lleva solo al login por `/api/login` y vuelve a la misma página. No basta con recargar: el service worker contesta las páginas desde el equipo, menos las rutas de `shared/sw-routes.ts` (`/api/` y `/cdn-cgi/`, donde Access termina el login).
 
 ### 3. Pegar los secretos en el Worker
 
