@@ -36,6 +36,15 @@ describe("router", () => {
     expect(await (await get("https://panel.sdtechsystems.dev/clientes")).text()).toBe("asset");
   });
 
+  it("returns to the requested panel page after the Access login, never to another site", async () => {
+    const back = async (next: string) => (await get(`https://panel.sdtechsystems.dev/api/login?next=${encodeURIComponent(next)}`)).headers.get("location");
+    expect(await back("/proyectos/1?tab=cobros")).toBe("https://panel.sdtechsystems.dev/proyectos/1?tab=cobros");
+    for (const bad of ["https://evil.com/", "//evil.com", "/\\evil.com", "javascript:alert(1)", "http://", "/api/login?next=/"]) expect(await back(bad), bad).toBe("https://panel.sdtechsystems.dev/");
+    const r = await get("https://panel.sdtechsystems.dev/api/login");
+    expect([r.status, r.headers.get("location"), r.headers.get("cache-control")]).toEqual([302, "https://panel.sdtechsystems.dev/", "no-store"]);
+    expect((await get("https://clientes.sdtechsystems.dev/api/login")).status).toBe(404);
+  });
+
   it("does not expose data on other hosts without a token", async () => {
     expect((await get("https://x.workers.dev/api/admin/clients")).status).toBe(401);
   });

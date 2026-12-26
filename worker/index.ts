@@ -92,10 +92,26 @@ export default {
       return handler(request, env, session, []);
     }
 
+    if (url.pathname === "/api/login") return backToPanel(url);
     if (url.pathname.startsWith("/api/")) return error(404, "not_found");
     return env.ASSETS.fetch(request);
   },
 };
+
+/**
+ * Aquí solo se llega con la sesión de Access iniciada (Access pide el login antes), así que basta con
+ * volver a la página de donde se vino. Va bajo `/api/` porque el service worker no contesta esas rutas.
+ */
+function backToPanel(url: URL): Response {
+  let next = new URL("/", url);
+  try {
+    const wanted = new URL(url.searchParams.get("next") ?? "/", url);
+    if (wanted.origin === url.origin && !wanted.pathname.startsWith("/api/")) next = wanted;
+  } catch {
+    // `next` no es una dirección: al inicio.
+  }
+  return new Response(null, { status: 302, headers: { location: next.toString(), "cache-control": "no-store" } });
+}
 
 async function handlePortalHost(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const p = url.pathname;
