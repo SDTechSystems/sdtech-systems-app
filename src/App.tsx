@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Toaster } from "@/components/ui/sonner";
-import { ApiError } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { ApiError, goToLogin } from "@/lib/api";
 import { useMe } from "@/lib/session";
 import Catalog from "@/pages/Catalog";
 import ClientDetail from "@/pages/ClientDetail";
@@ -33,27 +34,30 @@ function OwnerOnly({ children }: { children: ReactNode }) {
   return me?.role === "owner" ? <>{children}</> : <NoAccess />;
 }
 
+const GATE_MESSAGES: Record<string, string> = {
+  not_allowed: "Tu correo no tiene acceso a este panel.",
+  unauthenticated: "Tu sesión venció. Inicia sesión para seguir. Si después de entrar sigue igual, revisa ACCESS_AUD y ACCESS_TEAM_DOMAIN en Cloudflare.",
+  access_not_configured: "El panel todavía no está configurado: faltan los secretos de Cloudflare Access (ver README).",
+};
+
+/**
+ * Sin usuario no se muestra el panel: las páginas también piden `me`, y montarlas tras un error lo volvía
+ * a pedir, desmontaba todo y dejaba la pantalla vacía en un ciclo.
+ */
 function Gate({ children }: { children: ReactNode }) {
-  const { error, isLoading } = useMe();
+  const { data: me, error, isLoading, refetch } = useMe();
+  if (me && !(error instanceof ApiError && error.code in GATE_MESSAGES)) return <>{children}</>;
   if (isLoading) return <div className="min-h-screen bg-[var(--sd-ink)]" />;
-  const message =
-    error instanceof ApiError
-      ? ({
-          not_allowed: "Tu correo no tiene acceso a este panel.",
-          unauthenticated: "No se pudo confirmar tu sesión. Cierra y vuelve a abrir el panel; si sigue igual, revisa ACCESS_AUD y ACCESS_TEAM_DOMAIN en Cloudflare.",
-          access_not_configured: "El panel todavía no está configurado: faltan los secretos de Cloudflare Access (ver README).",
-        } as Record<string, string>)[error.code]
-      : undefined;
-  if (message)
-    return (
-      <div className="min-h-screen grid place-items-center bg-[var(--sd-ink)] p-6 text-center text-[var(--sd-white)]">
-        <div className="max-w-md space-y-4">
-          <img src="/brand/logo-white.svg" alt="SD Tech Systems" className="mx-auto w-56" />
-          <p>{message}</p>
-        </div>
+  const code = error instanceof ApiError ? error.code : "";
+  return (
+    <div className="min-h-screen grid place-items-center bg-[var(--sd-ink)] p-6 text-center text-[var(--sd-white)]">
+      <div className="max-w-md space-y-4">
+        <img src="/brand/logo-white.svg" alt="SD Tech Systems" className="mx-auto w-56" />
+        <p>{GATE_MESSAGES[code] ?? "No se pudo abrir el panel. Revisa tu conexión a internet."}</p>
+        {code === "unauthenticated" ? <Button onClick={goToLogin}>Iniciar sesión</Button> : <Button onClick={() => void refetch()}>Reintentar</Button>}
       </div>
-    );
-  return <>{children}</>;
+    </div>
+  );
 }
 
 export default function App() {

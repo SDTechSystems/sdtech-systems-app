@@ -28,23 +28,36 @@ describe("panel API client", () => {
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
   };
 
-  it("reloads the page when the Access session expired", async () => {
-    const reload = vi.fn();
-    vi.stubGlobal("location", { reload });
+  const stubPage = (fetchMock: typeof fetch) => {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace, pathname: "/proyectos/1", search: "?tab=cobros", hash: "" });
     vi.stubGlobal("sessionStorage", memoryStorage());
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "unauthenticated" }), { status: 401 })));
-    await apiGet("/api/admin/me").catch(() => undefined);
-    expect(reload).toHaveBeenCalled();
+    vi.stubGlobal("fetch", vi.fn(fetchMock));
+    return replace;
+  };
+  const LOGIN = "/api/login?next=%2Fproyectos%2F1%3Ftab%3Dcobros";
+  const rejected = async () => new Response(JSON.stringify({ error: "unauthenticated" }), { status: 401 });
+
+  it("goes to the login route when the Access session expired", async () => {
+    // Con la sesión vencida, Access contesta un 302 a su login en otro dominio: con redirect "manual" llega como opaqueredirect.
+    const replace = stubPage(async () => ({ type: "opaqueredirect", status: 0, ok: false, json: async () => Promise.reject(new Error("opaque")) }) as unknown as Response);
+    const err = await apiGet("/api/admin/me").catch((e) => e);
+    expect((vi.mocked(fetch).mock.calls[0][1] as RequestInit).redirect).toBe("manual");
+    expect(replace).toHaveBeenCalledWith(LOGIN);
+    expect(err).toMatchObject({ status: 401, code: "unauthenticated" });
   });
 
-  it("does not reload in a loop when Access keeps rejecting the token", async () => {
-    const reload = vi.fn();
-    vi.stubGlobal("location", { reload });
-    vi.stubGlobal("sessionStorage", memoryStorage());
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "unauthenticated" }), { status: 401 })));
+  it("goes to the login route when the server rejects the token", async () => {
+    const replace = stubPage(rejected);
+    await apiGet("/api/admin/me").catch(() => undefined);
+    expect(replace).toHaveBeenCalledWith(LOGIN);
+  });
+
+  it("does not go to the login in a loop when Access keeps rejecting the token", async () => {
+    const replace = stubPage(rejected);
     await apiGet("/api/admin/me").catch(() => undefined);
     const err = await apiGet("/api/admin/me").catch((e) => e);
-    expect(reload).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledTimes(1);
     expect(err).toMatchObject({ status: 401, code: "unauthenticated" });
   });
 });
