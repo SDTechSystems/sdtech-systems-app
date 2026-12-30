@@ -21,6 +21,7 @@ import Subscriptions from "@/pages/Subscriptions";
 import Apps from "@/pages/Apps";
 import AppDetail from "@/pages/AppDetail";
 import AppReleases from "@/pages/AppReleases";
+import AccessCodes from "@/pages/AccessCodes";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="proyectos/:id" element={<ProjectDetail />} />
               <Route path="apps" element={<OwnerOnly><Apps /></OwnerOnly>} />
               <Route path="apps/novedades" element={<OwnerOnly><AppReleases /></OwnerOnly>} />
+              <Route path="apps/codigos" element={<OwnerOnly><AccessCodes /></OwnerOnly>} />
               <Route path="apps/:id" element={<OwnerOnly><AppDetail /></OwnerOnly>} />
               <Route path="suscripciones" element={<OwnerOnly><Subscriptions /></OwnerOnly>} />
               <Route path="catalogo" element={<OwnerOnly><Catalog /></OwnerOnly>} />

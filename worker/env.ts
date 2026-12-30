@@ -13,6 +13,8 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** 32 bytes en base64 para cifrar el refresh token de Google. */
   TOKEN_ENC_KEY?: string;
+  /** Llave privada (PKCS8 en base64) con que se firman los accesos de los códigos de AuditorTech. */
+  CODES_PRIVATE_KEY?: string;
   /** Límite de peticiones del portal (binding ratelimits). No existe en pruebas. */
   PORTAL_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }

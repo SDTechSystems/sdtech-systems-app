@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ChevronRight, Megaphone, Plus } from "lucide-react";
+import { ChevronRight, KeyRound, Megaphone, Plus } from "lucide-react";
 import type { AppSummary } from "../../shared/types";
 import { AppDialog } from "@/components/AppDialog";
 import { PageHeader } from "@/components/PageHeader";
@@ -105,6 +105,11 @@ export default function Apps() {
             <Button variant="outline" asChild>
               <Link to="/apps/novedades">
                 <Megaphone className="h-4 w-4" /> Novedades
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/apps/codigos">
+                <KeyRound className="h-4 w-4" /> Códigos
               </Link>
             </Button>
             <Button onClick={() => setCreating(true)}>
