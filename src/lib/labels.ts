@@ -68,6 +68,9 @@ const ERRORS: Record<string, string> = {
   release_body_required: "Escribe el mensaje (hasta 2.000 caracteres)",
   invalid_audience: "Escoge a quién va la novedad",
   apps_required: "Escoge al menos una app",
+  code_name_required: "Escribe para quién es el código",
+  invalid_max_devices: "Pon entre 1 y 500 teléfonos",
+  invalid_code_date: "La fecha de vencimiento ya pasó",
 };
 
 export function errorMessage(e: unknown): string {
@@ -166,6 +169,10 @@ const ACTIVITY: Record<string, string> = {
   app_key_rotated: "Cambió la clave de una app",
   app_cloud_activated: "Activó la copia en la nube de una app",
   app_cloud_deactivated: "Desactivó la copia en la nube de una app",
+  access_code_created: "Creó un código de verificador",
+  access_code_off: "Apagó un código de verificador",
+  access_code_on: "Encendió un código de verificador",
+  access_code_device_removed: "Quitó un teléfono de un código",
 };
 export const activityLabel = (action: string): string => ACTIVITY[action] ?? action;
 

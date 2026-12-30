@@ -37,6 +37,20 @@ Cada app tiene una clave. Al publicar la app del cliente en Cloudflare se agrega
 
 La app se reporta en `POST /api/apps/checkin` (dominio público `clientes.`, con límite de peticiones) y solo envía dispositivo, versión, nombre de la tienda y fechas de copia. Cuando vence la licencia, la app sigue funcionando: solo deja de ver las novedades nuevas y muestra el aviso para renovar. La respuesta también trae `cloud` (estado de la copia en la nube, `canUpload`, `canDownload`), que la app respeta. El Worker de copias de cada app consulta lo mismo en `GET /api/apps/cloud` (con la clave de la app) antes de guardar o entregar una copia.
 
+### Códigos para verificadores de AuditorTech
+
+**Apps › Códigos** (`/apps/codigos`, solo el dueño) crea códigos que abren **todos los módulos y el logo propio, nunca Pro**. En AuditorTech se escriben en Ajustes › Ayuda y soporte › «Tengo un código».
+
+- **Cupo:** cada código sirve en los teléfonos que se diga. Lo cuenta el panel, no la app. Lo recomendado es un código por persona.
+- **Amarrado al teléfono:** la app canjea el código en `POST https://clientes.sdtechsystems.dev/api/apps/code` y recibe un acceso firmado para ese teléfono; copiado a otro no sirve.
+- **Se puede apagar:** la app renueva cada día. Apagado el código, el acceso se cierra la próxima vez que se conecte; sin internet, a los 14 días como mucho.
+- **Quitar un teléfono** libera su lugar (cambió de teléfono o reinstaló la app). Quien tenga el código puede volver a entrar: para cerrarle el acceso se apaga el código.
+- **Lo que ningún código evita:** quien modifique la app en su teléfono puede quitarle los candados, con código o sin él. Lo que Pro hace en la nube lo tiene que comprobar un servidor.
+
+Se guarda el nombre que escribes, un número al azar por teléfono, la versión de la app y las fechas.
+
+**Llave.** El acceso se firma con el secreto `CODES_PRIVATE_KEY` (ECDSA P-256, PKCS8 en base64). Es solo para los códigos, distinta de la de las compras: la app no le acepta Pro. La pública va en `clientes/auditortech-play/cliente.json` de `sdtech-modules-base` (`opciones.codigos.llave`). El par se crea allá con `node scripts/llave-derechos.ts`. Si se cambia la llave hay que publicar una versión nueva de la app.
+
 ## Correr en el computador
 
 Node 22 y npm.

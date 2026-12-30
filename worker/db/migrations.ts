@@ -134,4 +134,12 @@ export const MIGRATIONS: Migration[] = [
       `ALTER TABLE phases ADD COLUMN started_by TEXT`,
     ],
   },
+  {
+    id: "0011_access_codes",
+    statements: [
+      // Códigos de verificadores de AuditorTech y los teléfonos que los usan (device_id es un número al azar de la app).
+      `CREATE TABLE IF NOT EXISTS access_codes (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, max_devices INTEGER NOT NULL CHECK(max_devices >= 1), expires_on TEXT, turned_off INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS access_code_devices (id TEXT PRIMARY KEY, code_id TEXT NOT NULL, device_id TEXT NOT NULL, version TEXT, first_seen_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, UNIQUE (code_id, device_id))`,
+    ],
+  },
 ];

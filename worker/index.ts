@@ -19,8 +19,10 @@ import { handleSettings } from "./api/settings";
 import { handleUsers } from "./api/users";
 import { handleApps } from "./api/apps";
 import { handleAppReleases } from "./api/app-releases";
+import { handleAccessCodes } from "./api/access-codes";
 import { handleAppCheckin, handleAppCloud, pingApps } from "./apps/checkin";
 import { authenticate, type Handler } from "./auth/session";
+import { handleUseCode } from "./codes/use";
 import { ensureSchema } from "./db/migrate";
 import type { Env } from "./env";
 import { error } from "./http";
@@ -52,6 +54,7 @@ const ADMIN: Record<string, Handler> = {
   export: handleExport,
   apps: handleApps,
   "app-releases": handleAppReleases,
+  "access-codes": handleAccessCodes,
 };
 
 /** Cambios del panel que mueven fechas del calendario (anular una cuenta de cobro puede borrar su promesa). */
@@ -125,6 +128,10 @@ async function handlePortalHost(request: Request, env: Env, url: URL, ctx: Execu
     }
     await ensureSchema(env.DB);
     return p === "/api/apps/cloud" ? handleAppCloud(request, env) : handleAppCheckin(request, env);
+  }
+  if (p === "/api/apps/code") {
+    await ensureSchema(env.DB);
+    return handleUseCode(request, env);
   }
   const isPortal = p.startsWith("/c/") || p.startsWith("/api/portal/") || p.startsWith(`/${VERIFY_PATH}/`);
   if (!isPortal) return p.startsWith("/api/") ? error(404, "not_found") : homePage();

@@ -404,3 +404,23 @@ export interface AppRelease {
   appIds: string[];
   publishedAt: string;
 }
+
+/** Teléfono que usó un código. Se cuenta con un número al azar de la app; aquí no se muestra. */
+export interface AccessCodeDevice {
+  id: string;
+  version: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+/** Código para un verificador de AuditorTech: todos los módulos y el logo propio, nunca Pro. */
+export interface AccessCode {
+  id: string;
+  code: string;
+  name: string; // para quién es
+  maxDevices: number;
+  expiresOn: string | null; // AAAA-MM-DD: último día que sirve
+  off: boolean;
+  createdAt: string;
+  devices: AccessCodeDevice[];
+}
