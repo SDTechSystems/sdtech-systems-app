@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster, toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError, goToLogin } from "@/lib/api";
+import { watchForUpdate } from "@/lib/app-update";
 import { useMe } from "@/lib/session";
 import Catalog from "@/pages/Catalog";
 import ClientDetail from "@/pages/ClientDetail";
@@ -61,7 +62,17 @@ function Gate({ children }: { children: ReactNode }) {
   );
 }
 
+function announceUpdate() {
+  toast.info("Hay una versión nueva del panel", {
+    id: "app-update",
+    description: "Guarda lo que estés escribiendo antes de actualizar.",
+    duration: Infinity,
+    action: { label: "Actualizar", onClick: () => window.location.reload() },
+  });
+}
+
 export default function App() {
+  useEffect(() => watchForUpdate(announceUpdate, navigator.serviceWorker, document), []);
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

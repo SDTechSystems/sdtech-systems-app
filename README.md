@@ -11,7 +11,7 @@ Diseño: [`docs/superpowers/specs/2026-11-25-sdtech-systems-app-design.md`](docs
 
 ## Cómo está hecho
 
-- **Panel:** React + Vite + Tailwind + shadcn/ui (`src/`). Instalable como app en el celular (PWA).
+- **Panel:** React + Vite + Tailwind + shadcn/ui (`src/`). Instalable como app en el celular (PWA). Abre desde la copia guardada en el equipo; cuando hay una versión nueva sale un aviso con el botón «Actualizar» (`src/lib/app-update.ts`), sin recargar solo.
 - **Servidor:** un Cloudflare Worker (`worker/`) que sirve el panel, su API (`/api/admin/*`) y el portal de clientes según el dominio.
 - **Datos:** Cloudflare D1 (base SQLite). Es la única fuente, así que celular y computador ven lo mismo. El Worker crea y actualiza las tablas solo, al primer uso (`worker/db/migrations.ts`).
 - **Login:** Cloudflare Access pide el correo. El Worker verifica el token de Access y el rol del usuario (dueño o colaborador).
