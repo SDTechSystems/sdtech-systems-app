@@ -39,7 +39,7 @@ La app se reporta en `POST /api/apps/checkin` (dominio público `clientes.`, con
 
 ### Códigos para verificadores de AuditorTech
 
-**Apps › Códigos** (`/apps/codigos`, solo el dueño) crea códigos que abren **todos los módulos y el logo propio, nunca Pro**. En AuditorTech se escriben en Ajustes › Ayuda y soporte › «Tengo un código».
+**Apps › Códigos** (`/apps/codigos`, en el menú de la izquierda debajo de Apps, solo el dueño) crea códigos que abren **todos los módulos y el logo propio, nunca Pro**. En AuditorTech se escriben en Ajustes › Ayuda y soporte › «Tengo un código».
 
 - **Cupo:** cada código sirve en los teléfonos que se diga. Lo cuenta el panel, no la app. Lo recomendado es un código por persona.
 - **Amarrado al teléfono:** la app canjea el código en `POST https://clientes.sdtechsystems.dev/api/apps/code` y recibe un acceso firmado para ese teléfono; copiado a otro no sirve.

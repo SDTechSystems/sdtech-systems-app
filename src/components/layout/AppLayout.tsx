@@ -1,22 +1,31 @@
-import { useState } from "react";
-import { AppWindow, FileText, FolderKanban, Home, MoreHorizontal, Package, Repeat, Settings, Users } from "lucide-react";
+import { Fragment, useState } from "react";
+import { AppWindow, FileText, FolderKanban, Home, KeyRound, MoreHorizontal, Package, Repeat, Settings, Users } from "lucide-react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useMe } from "@/lib/session";
 
-type NavItem = { to: string; label: string; short?: string; icon: typeof Home; owner: boolean; mobile: boolean };
+type NavItem = { to: string; label: string; short?: string; icon: typeof Home; owner: boolean; mobile: boolean; children?: { to: string; label: string; icon: typeof Home }[] };
 
 const NAV: NavItem[] = [
   { to: "/", label: "Inicio", icon: Home, owner: false, mobile: true },
   { to: "/clientes", label: "Clientes", icon: Users, owner: false, mobile: true },
   { to: "/cotizaciones", label: "Cotizaciones", short: "Cotizar", icon: FileText, owner: true, mobile: true },
   { to: "/proyectos", label: "Proyectos", icon: FolderKanban, owner: false, mobile: true },
-  { to: "/apps", label: "Apps", icon: AppWindow, owner: true, mobile: true },
+  {
+    to: "/apps",
+    label: "Apps",
+    icon: AppWindow,
+    owner: true,
+    mobile: true,
+    children: [{ to: "/apps/codigos", label: "Códigos", icon: KeyRound }],
+  },
   { to: "/suscripciones", label: "Suscripciones", icon: Repeat, owner: true, mobile: false },
   { to: "/catalogo", label: "Catálogo", icon: Package, owner: true, mobile: false },
   { to: "/ajustes", label: "Ajustes", icon: Settings, owner: true, mobile: false },
 ];
 
+const SIDE_ACTIVE = "border-[#3a5f95] bg-[var(--sd-navy)] text-[var(--sd-white)]";
+const SIDE_IDLE = "border-transparent text-[var(--sd-muted)] hover:text-[var(--sd-cyan)]";
 const TAB = "flex min-w-0 flex-col items-center justify-center gap-1 py-2.5 text-[9px] leading-tight min-[360px]:text-[10px] min-[420px]:text-[11px]";
 
 export function AppLayout() {
@@ -36,23 +45,40 @@ export function AppLayout() {
           <p className="sd-mono mt-3 text-[10px] tracking-widest text-[var(--sd-muted)]">PANEL · CLIENTES Y PROYECTOS</p>
         </div>
         <nav className="flex-1 space-y-1 px-4">
-          {items.map(({ to, label, icon: Icon }, i) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                cn(
-                  "group flex items-center gap-3 rounded-full border px-4 py-2.5 text-sm transition-colors",
-                  isActive ? "border-[#3a5f95] bg-[var(--sd-navy)] text-[var(--sd-white)]" : "border-transparent text-[var(--sd-muted)] hover:text-[var(--sd-cyan)]",
-                )
-              }
-            >
-              <Icon className="h-4 w-4" />
-              <span className="flex-1">{label}</span>
-              <span className="sd-mono text-[10px] text-[var(--sd-muted)] group-[.active]:text-[var(--sd-cyan)]">{String(i + 1).padStart(2, "0")}</span>
-            </NavLink>
-          ))}
+          {items.map(({ to, label, icon: Icon, children }, i) => {
+            // En una subpágina con entrada propia se resalta esa, no también la sección.
+            const inChild = children?.some((c) => pathname.startsWith(c.to)) ?? false;
+            return (
+              <Fragment key={to}>
+                <NavLink
+                  to={to}
+                  end={to === "/"}
+                  className={({ isActive }) =>
+                    cn(
+                      "group flex items-center gap-3 rounded-full border px-4 py-2.5 text-sm transition-colors",
+                      isActive && !inChild ? SIDE_ACTIVE : SIDE_IDLE,
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="flex-1">{label}</span>
+                  <span className="sd-mono text-[10px] text-[var(--sd-muted)] group-[.active]:text-[var(--sd-cyan)]">{String(i + 1).padStart(2, "0")}</span>
+                </NavLink>
+                {children?.map(({ to: childTo, label: childLabel, icon: ChildIcon }) => (
+                  <NavLink
+                    key={childTo}
+                    to={childTo}
+                    className={({ isActive }) =>
+                      cn("ml-7 flex items-center gap-3 rounded-full border px-4 py-2 text-sm transition-colors", isActive ? SIDE_ACTIVE : SIDE_IDLE)
+                    }
+                  >
+                    <ChildIcon className="h-4 w-4" />
+                    <span className="flex-1">{childLabel}</span>
+                  </NavLink>
+                ))}
+              </Fragment>
+            );
+          })}
         </nav>
         {me && (
           <div className="border-t border-[var(--sd-line)] px-6 py-4">
